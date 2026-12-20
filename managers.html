@@ -3,562 +3,548 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>نافذة متابعة المرضى</title>
+<title>شيت مرور الأطباء</title>
+<link rel="preconnect" href="https://docs.google.com">
+<link rel="preconnect" href="https://script.google.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f5f6;--card:#fff;--ink:#12242b;--mute:#5f7480;--line:#d9e2e6;--acc:#0e5a63;--acc2:#e6f2f3;--warn:#b45309;--warnbg:#fef3c7;--bad:#b91c1c}
-*{box-sizing:border-box}
-body{margin:0;font-family:'Cairo','Segoe UI',sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom,0)}
-.hide{display:none!important}
-button{font:inherit;color:inherit}
-header{background:var(--acc);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;position:sticky;top:0;z-index:5}
-.bar{display:flex;gap:8px;align-items:center}
-.grow{flex:1;min-width:0}
-header h1{margin:0;font-size:17px;font-weight:700}
-header .sub{font-size:12px;opacity:.85}
-.logo{height:40px;width:auto;max-width:90px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}
-.ib{background:rgba(255,255,255,.18);border:0;color:#fff;font-weight:600;padding:7px 11px;border-radius:8px;cursor:pointer;font-size:14px}
-.ib:disabled{opacity:.5}
-main{max-width:860px;margin:0 auto;padding:14px}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font:inherit}
-.kpi .v{font-size:22px;font-weight:700;line-height:1.2}
-.kpi .l{font-size:12px;color:var(--mute)}
-.kpi .s{font-size:11px;color:var(--mute)}
-button.kpi{cursor:pointer;width:100%}
-.kpi.warn{background:var(--warnbg);border-color:#fcd34d}
-.kpi.warn .v{color:var(--warn)}
-.kpi.on{outline:2px solid var(--warn)}
-.search{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:15px;background:var(--card);margin-bottom:10px}
-:is(.search,.ib,.pt,.tog,.kpi,.act):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.status{font-size:13px;color:var(--mute);margin:4px 2px 10px}
-.status.err{color:var(--bad)}
-.fbar{display:flex;justify-content:space-between;align-items:center;background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:600}
-.fbar button{background:#fff;border:1px solid #fcd34d;border-radius:8px;padding:3px 10px;cursor:pointer}
-.pt{display:flex;width:100%;text-align:right;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:8px;cursor:pointer}
-.pt:hover{border-color:var(--acc)}
-.pt.long{border-right:4px solid #dc2626}
-.pt .n{font-weight:700;font-size:15px}
-.pt .m{font-size:12px;color:var(--mute);margin-top:2px}
-.badges{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
-.badge{font-size:12px;font-weight:600;background:var(--acc2);color:var(--acc);padding:3px 10px;border-radius:20px;white-space:nowrap}
-.badge.w{background:var(--warnbg);color:var(--warn)}
-.alert{background:var(--warnbg);color:var(--warn);border:1px solid #fcd34d;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:600;font-size:14px}
-.profile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
-.profile h2{margin:0 0 12px;font-size:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.l{font-size:12px;color:var(--mute)}
-.v{font-weight:600;font-size:15px}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.act{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:14px}
-.act.alt{background:#25a244}
-.act.pl{background:var(--card);color:var(--acc);border:1px solid var(--acc)}
-.tl-head{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px}
-.tl-head h3{margin:0;font-size:16px}
-.tog{background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:13px;padding:5px 10px;cursor:pointer;color:var(--acc);font-weight:600}
-.tl{position:relative;margin-right:8px;padding-right:20px;border-right:2px solid var(--line)}
-.rd{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
-.rd::before{content:"";position:absolute;right:-28px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
-.rd .top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;margin-bottom:8px}
-.when{font-weight:700;color:var(--acc)}
-.who{color:var(--mute)}
-.f{margin-top:6px}
-.f .v{font-weight:400;white-space:pre-wrap;word-break:break-word;font-size:14px}
-.empty{text-align:center;color:var(--mute);padding:30px 10px}
-.tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:9px 10px;text-align:center;border-bottom:1px solid var(--line)}
-th{background:var(--acc2);color:var(--acc)}
-td:first-child,th:first-child{text-align:right}
-tfoot td{font-weight:700;background:#f8fafb}
-.login{position:fixed;inset:0;background:var(--acc);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
-.box{background:#fff;border-radius:14px;padding:24px;width:100%;max-width:340px;text-align:center}
-.box img{height:70px;max-width:160px;object-fit:contain;margin-bottom:8px}
-.box h2{margin:0 0 14px;font-size:18px}
-.box input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:18px;text-align:center;margin-bottom:10px;letter-spacing:4px}
-.box .act{width:100%;padding:11px}
-.box .err{color:var(--bad);font-size:13px;min-height:20px;margin-top:8px}
-.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-details.grp{margin-bottom:10px}
-details.grp>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none;cursor:pointer;background:var(--acc2);color:var(--acc);font-weight:700;font-size:15px;border-radius:10px;padding:11px 14px;margin-bottom:8px}
-details.grp>summary::-webkit-details-marker{display:none}
-details.grp>summary::before{content:"◂";font-size:12px;transition:transform .15s;margin-left:2px}
-details.grp[open]>summary::before{transform:rotate(-90deg)}
-details.grp>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.grp .gn{flex:1}
-.grp .gm{display:flex;gap:6px;align-items:center}
-.gc{background:var(--acc);color:#fff;border-radius:20px;padding:1px 10px;font-size:13px}
-.gw{background:var(--warnbg);color:var(--warn);border-radius:20px;padding:1px 10px;font-size:12px}
-.kpis.two{grid-template-columns:repeat(2,1fr)}
-details.unl>summary{background:var(--warnbg);color:var(--warn)}
-details.unl .rd::before{display:none}
-.tab{flex:1 0 auto;white-space:nowrap;padding:9px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:700;cursor:pointer;color:var(--mute);font-size:14px}
-.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.tab:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.kpis.one{grid-template-columns:1fr}
-.pt.st{cursor:default}.pt.st:hover{border-color:var(--line)}
-@media(max-width:420px){.kpi .v{font-size:18px}.kpi .l{font-size:11px}}
-@media print{header,.kpis,.acts,.tog,#back{display:none!important}body{background:#fff}}
+:root{color-scheme:light}
+html,body{height:100%}
+body{font-family:'Cairo','Segoe UI',sans-serif;margin:0;padding:20px 15px;padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#eef2f5;color:#000}
+#content-to-print{background:#fff;padding:25px 15px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.05);margin-bottom:25px;border:1px solid #e2e8f0;overflow:hidden}
+.hospital-logo{text-align:center;margin-bottom:15px}
+.hospital-logo img{max-width:140px;max-height:100%;height:auto}
+h2{text-align:center;margin-top:0;color:#0f172a;font-weight:700}
+.header-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;font-weight:600;padding-bottom:15px;border-bottom:2px dashed #cbd5e1;flex-wrap:wrap;gap:10px}
+.header-info>span{display:flex;align-items:center;white-space:nowrap;font-size:14px;color:#000}
+.header-info input{border:none;border-bottom:1px solid #94a3b8;font-family:inherit;font-size:15px;background:transparent;text-align:center;width:100px;margin-right:5px;outline:none;color:#000;font-weight:700}
+.table-responsive{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;min-width:950px;border-collapse:collapse;margin-bottom:10px;border-radius:8px}
+th,td{border:1px solid #cbd5e1;padding:8px 6px;text-align:center;font-size:14px;color:#000;vertical-align:middle}
+th{background:#f8fafc;font-weight:700}
+td[contenteditable="true"]{min-height:45px;height:auto;white-space:pre-wrap;word-break:break-word;text-align:right;padding:8px}
+td[contenteditable="true"]:focus{background:#eff6ff;outline:2px solid #3b82f6;border-radius:4px}
+.table-input{width:100%;border:none;background:transparent;font-family:inherit;font-size:14px;text-align:center;outline:none;padding:5px;margin:0;box-sizing:border-box;color:#000;font-weight:600}
+.table-input:focus{background:#eff6ff;outline:2px solid #3b82f6;border-radius:4px}
+.name-cell-wrapper{position:relative;text-align:right}
+.name-input{text-align:right!important;padding-right:8px!important;font-weight:700}
+.name-input.loading{background:#f1f5f9;cursor:wait}
+.name-input.manual{background:#fffbeb}
+.name-input::placeholder{font-weight:400}
+.suggestions-box{display:none;position:absolute;top:100%;right:0;left:0;z-index:1000;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.15);max-height:240px;overflow-y:auto;text-align:right;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.suggestions-box.open{display:block}
+.suggestion-item{padding:10px 12px;font-size:14px;font-weight:600;color:#0f172a;cursor:pointer;border-bottom:1px solid #f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.suggestion-item:last-child{border-bottom:none}
+.suggestion-item .sugg-date{display:block;font-size:11px;font-weight:400;color:#64748b;margin-top:2px}
+.suggestion-item:hover{background:#eff6ff}
+.suggestion-item:active{background:#dbeafe}
+.suggestion-empty{padding:10px 12px;font-size:13px;color:#94a3b8}
+.name-warn{display:none;margin-top:6px;padding:8px;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;font-size:12px;font-weight:600;color:#92400e;text-align:right;line-height:1.6}
+.name-warn.open{display:block}
+.name-warn .wbtns{display:flex;gap:6px;margin-top:6px}
+.name-warn button{flex:1;border:none;border-radius:6px;padding:6px 8px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.w-go{background:#d97706;color:#fff}
+.w-retry{background:#fff;color:#92400e;border:1px solid #fcd34d!important}
+#loading-indicator{text-align:center;font-weight:600;font-size:13px;margin-bottom:8px;min-height:20px}
+.delete-row-btn{background:transparent;border:none;cursor:pointer;font-size:16px;padding:4px 8px;border-radius:6px;line-height:1}
+.delete-row-btn:hover{background:#fee2e2}
+.delete-row-btn:active{transform:scale(.92)}
+.btn{color:#fff;border:none;padding:14px 20px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;border-radius:12px;width:100%;margin-bottom:15px;transition:transform .1s ease,box-shadow .2s ease}
+.btn:active{transform:scale(.98)}
+.cloud-btn{background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 4px 12px rgba(109,40,217,.3)}
+.cloud-btn:disabled{background:#94a3b8;cursor:not-allowed;box-shadow:none}
+.share-btn{background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 4px 12px rgba(29,78,216,.3)}
+.add-btn{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 4px 12px rgba(16,185,129,.3)}
+.clear-btn{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 4px 12px rgba(239,68,68,.3);margin-bottom:30px}
+@media print{
+.no-print{display:none!important}
+body{background:#fff;margin:0;padding:0;font-size:13px}
+#content-to-print{padding:0;border-radius:0;box-shadow:none;border:none;margin:0;overflow:visible}
+.table-responsive{overflow-x:visible!important}
+table{min-width:100%}
+.header-info{border-bottom:none}
+.name-input.manual{background:transparent}
+th{background:#e2e8f0!important;-webkit-print-color-adjust:exact}
+th,td{border:1px solid #000;color:#000!important;white-space:pre-wrap}
+@page{size:A4 landscape;margin:1cm}}
+input[type="date"]{-webkit-appearance:none;-moz-appearance:none;appearance:none;background:transparent}
+input[type="date"]::-webkit-calendar-picker-indicator,input[type="date"]::-webkit-inner-spin-button,input[type="date"]::-webkit-clear-button{display:none!important;-webkit-appearance:none}
 </style>
 </head>
 <body>
 
-<div class="login" id="login">
-  <div class="box">
-    <img class="lg" alt="" onerror="logoFail(this)">
-    <h2>نافذة متابعة المرضى</h2>
-    <input id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="كلمة المرور">
-    <button class="act" id="pwBtn">دخول</button>
-    <div class="err" id="pwErr"></div>
+<button class="btn cloud-btn no-print" id="cloud-save-btn" onclick="saveAndPrint()">حفظ الشيت وطباعته 💾🖨️</button>
+<button class="btn share-btn no-print" id="share-link-btn" onclick="shareSheetLink()">نسخ رابط الشيت بالبيانات للمشاركة 🔗</button>
+
+<div id="content-to-print">
+  <div class="hospital-logo">
+    <img src="MEpics/Picture1.png" alt="مستشفى صيدناوي" onerror="this.onerror=null; this.src='TWEAKS/MEpics/Picture1.png';">
+  </div>
+  <h2>شيت مرور الأطباء</h2>
+  <div class="header-info">
+    <span>التاريخ: <span id="display-date" style="font-weight:700;margin-right:5px;color:#0f172a"></span></span>
+    <span>القسم: <input type="text" id="input-dept" placeholder="اكتب القسم"></span>
+    <span>الطبيب: <input type="text" id="input-doc" placeholder="اسم الطبيب"></span>
+  </div>
+  <div id="loading-indicator" class="no-print"></div>
+  <div class="table-responsive">
+    <table>
+      <thead><tr>
+        <th width="4%">م</th><th width="26%">اسم المريض</th><th width="11%">تاريخ الدخول</th>
+        <th width="8%">قسم الإقامة</th><th width="13%">التشخيص</th><th width="19%">الخطة العلاجية</th>
+        <th width="19%">الملاحظات</th><th width="4%" class="no-print"></th>
+      </tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
   </div>
 </div>
 
-<div id="app" class="hide">
-<header>
-  <div class="bar">
-    <img class="logo lg" alt="" onerror="logoFail(this)">
-    <div class="grow"><h1>نافذة متابعة المرضى</h1><div class="sub" id="sub"></div></div>
-    <button class="ib hide" id="back">رجوع</button>
-    <button class="ib" id="statsBtn" title="إحصائيات اليوم" aria-label="إحصائيات اليوم">📊</button>
-    <button class="ib" id="refresh" title="تحديث" aria-label="تحديث">↻</button>
-    <button class="ib" id="logout">خروج</button>
-  </div>
-</header>
-<main>
-  <div id="listView">
-    <div class="tabs"><button class="tab on" id="tIn" type="button">المقيمين <span id="cIn"></span></button><button class="tab" id="tDay" type="button">يوم واحد <span id="cDay"></span></button><button class="tab" id="tRc" type="button">رعاية الاستقبال <span id="cRc"></span></button><button class="tab" id="tEr" type="button">الطوارئ <span id="erN"></span></button></div>
-    <div id="inWrap">
-    <div id="unl"></div>
-    <div class="kpis" id="kpis"></div>
-    <input class="search" id="q" type="search" placeholder="ابحث باسم المريض أو القسم..." autocomplete="off">
-    <div class="status" id="status"></div>
-    <div id="fbar" class="fbar hide"><span>المرضى بدون مرور مسجل في الشيفت الحالي</span><button id="fclear">إلغاء الفلتر</button></div>
-    <div id="list"></div>
-    </div>
-    <div id="erWrap" class="hide">
-      <div class="kpis one" id="erKpis"></div>
-      <input class="search" id="erq" type="search" placeholder="ابحث بالاسم أو الطبيب أو رقم الزيارة..." autocomplete="off">
-      <div class="status" id="erStatus"></div>
-      <div id="erList"></div>
-    </div>
-  </div>
-  <div id="detailView" class="hide"></div>
-  <div id="statsView" class="hide"></div>
-</main>
-</div>
+<button class="btn add-btn no-print" onclick="addRow()">+ إضافة مريض</button>
+<button class="btn clear-btn no-print" onclick="clearData()">مسح البيانات وبدء شيت جديد 🗑️</button>
 
 <script>
-/* ===== الإعدادات ===== */
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQeEUxAcEspHRKlu7XJ6WIyN7__IMKqzSo1iMryvgH1T3upSkuXpkOTb9sSeDQhhuokPe4ZFem3P1mW/pub?gid=95330193&single=true&output=csv";
-const ROUNDS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQeEUxAcEspHRKlu7XJ6WIyN7__IMKqzSo1iMryvgH1T3upSkuXpkOTb9sSeDQhhuokPe4ZFem3P1mW/pub?gid=2001896177&single=true&output=csv";
-const ER_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRyKty_g9SBiKiLP5fT9fa_7iOs6fXMt9H0NcKVKhuuPfr4UUvUGVMl02Gkz8BPnM8ei2xHhWNW5tdV/pub?gid=1543244635&single=true&output=csv";
-const API_URL = "https://script.google.com/macros/s/AKfycbyK93D20fAUN3ZTUi03WA4xudNs17OyQLBnVF84RB0nLJDjCughOab5aWjms55XmrCNDw/exec"; // doGet للمرورات (اختياري، لو فشل بنرجع للـ CSV)
-const LOGO_URL = "https://drive.google.com/thumbnail?id=1YMvcIUTiMXRbPsOPHWAHKBopM1WA1BiZ&sz=w400";
-const PASSWORD = "61193";
-const TOTAL_BEDS = 121;
-const SHIFT_START = 8, SHIFT_END = 20; // الصباحي 8ص-8م ، المسائي 8م-8ص
-function currentShift(){
-  const n=new Date(), h=n.getHours(), s=new Date(n); s.setMinutes(0,0,0);
-  if(h>=SHIFT_START&&h<SHIFT_END){s.setHours(SHIFT_START);return {start:s.getTime(),name:'الشيفت الصباحي'};}
-  if(h>=SHIFT_END) s.setHours(SHIFT_END); else {s.setDate(s.getDate()-1);s.setHours(SHIFT_END);}
-  return {start:s.getTime(),name:'الشيفت المسائي'};
+const tbody=document.getElementById('table-body');
+const deptInput=document.getElementById('input-dept');
+const docInput=document.getElementById('input-doc');
+const displayDateEl=document.getElementById('display-date');
+const loadingIndicator=document.getElementById('loading-indicator');
+const originalTitle=document.title;
+
+const API_URL="https://script.google.com/macros/s/AKfycbyK93D20fAUN3ZTUi03WA4xudNs17OyQLBnVF84RB0nLJDjCughOab5aWjms55XmrCNDw/exec";
+const CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQeEUxAcEspHRKlu7XJ6WIyN7__IMKqzSo1iMryvgH1T3upSkuXpkOTb9sSeDQhhuokPe4ZFem3P1mW/pub?gid=95330193&single=true&output=csv";
+const CACHE_KEY='sidnawi_patients_cache';
+
+/* loading=مفيش بيانات (الأسماء مقفولة) | refreshing/retrying=فيه بيانات والتحديث شغال
+   ok=تمت المزامنة | cachedOnly=التحديث فشل واستخدمنا نسخة محفوظة | failed=فشلت الطريقتين (يدوي) */
+let patientsData=[], syncState='loading', syncPromise=null, cacheTime=0, lastErr='';
+
+function safeGetLocal(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function safeSetLocal(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function safeRemoveLocal(k){try{localStorage.removeItem(k);}catch(e){}}
+
+/* ===== مشاركة الرابط ===== */
+function encodeDataToHash(obj){
+  const bytes=new TextEncoder().encode(JSON.stringify(obj));
+  let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return encodeURIComponent(btoa(bin));
+}
+function decodeDataFromHash(str){
+  const bin=atob(decodeURIComponent(str));
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function shareSheetLink(){
+  saveToLocalStorage();
+  const raw=safeGetLocal('sidnawi_round_data');
+  if(!raw){alert('لا توجد بيانات لمشاركتها.');return;}
+  const parsed=JSON.parse(raw);
+  const rows=(parsed.rows||[]).filter(r=>r.name||r.date||r.residence||r.diag||r.plan||r.notes);
+  if(rows.length===0&&!parsed.dept&&!parsed.doc){alert('⚠️ الشيت فارغ حالياً! اكتب بيانات مريض واحد على الأقل قبل نسخ رابط المشاركة.');return;}
+  const url=`${window.location.origin}${window.location.pathname}#data=${encodeDataToHash({date:parsed.date,dept:parsed.dept,doc:parsed.doc,rows})}`;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(()=>alert('✅ تم نسخ الرابط شاملاً البيانات!\nابعته لزميلك على واتساب، وأول ما يفتحه هيلاقي البيانات قدامه ويقدر يكمل عليها.'))
+      .catch(()=>prompt('انسخ الرابط التالي وشاركه مع زميلك:',url));
+  }else prompt('انسخ الرابط التالي وشاركه مع زميلك:',url);
 }
 
-let patients=[], rounds=[], newestFirst=true, current=null, onlyUnr=false;
-let unlinked=[], unlOpen=false;
-let tab='in', listTab='in'; const openDepts=new Set();
-const LISTS={in:'المقيمين',day:'يوم واحد',rc:'رعاية الاستقبال'};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ===== التاريخ ===== */
+const today=new Date();
+const currentDateFormatted=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+displayDateEl.textContent=currentDateFormatted;
 
-/* ===== اللوجو ===== */
-const LOGOS=['MEpics/Picture1.png','TWEAKS/MEpics/Picture1.png',LOGO_URL];
-document.querySelectorAll('.lg').forEach(i=>{i.dataset.n=0;i.src=LOGOS[0];});
-function logoFail(img){
-  const n=+img.dataset.n+1;
-  if(n<LOGOS.length){img.dataset.n=n;img.src=LOGOS[n];}
-  else img.classList.add('hide');
-}
-
-/* ===== أدوات ===== */
-function norm(t){
+function normalizeArabicText(t){
   return String(t||'').trim().toLowerCase()
-    .replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا')
-    .replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ');
+    .replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي')
+    .replace(/ة/g,'ه').replace(/[ؤئ]/g,'ء').replace(/\s+/g,' ').trim();
 }
-function parseCSV(text){
-  const rows=[];let row=[],cur='',q=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i];
-    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
-    else if(c==='"') q=true;
-    else if(c===','){row.push(cur.trim());cur='';}
-    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(cur.trim());rows.push(row);row=[];cur=''; }
+function parseCSVLine(text){
+  const out=[];let cur='',q=false;
+  for(const c of text){
+    if(c==='"')q=!q;
+    else if(c===','&&!q){out.push(cur.trim());cur='';}
     else cur+=c;
   }
-  if(cur||row.length){row.push(cur.trim());rows.push(row);}
-  return rows.filter(r=>r.some(x=>x!==''));
+  out.push(cur.trim());
+  return out;
 }
-function parseDate(s){
-  s=String(s||'').trim(); let m;
-  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)) return new Date(+m[1],m[2]-1,+m[3]);
-  if(m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/)) return new Date(+m[3],m[2]-1,+m[1]);
-  return null;
-}
-const fmtDate=d=>d?d.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}):'—';
-const dkey=d=>d?d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate():'';
-function timeMinutes(t){
-  const m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return 0;
-  let h=+m[1]; const pm=/PM|م/i.test(t), am=/AM|ص/i.test(t);
-  if(pm&&h<12)h+=12; if(am&&h===12)h=0;
-  return h*60+ +m[2];
-}
-function shiftOf(r){
-  if(r.time){const m=timeMinutes(r.time);return m>=SHIFT_START*60&&m<SHIFT_END*60?'m':'e';}
-  return /صباح/.test(r.shift)?'m':/مسائ|مساء/.test(r.shift)?'e':'o';
-}
-function pcol(p,label){
-  const i=(patients.head||[]).findIndex(h=>norm(h).includes(norm(label)));
-  return i>=0?(p.row[i]||''):'';
+function parseDateToInputValue(raw){
+  if(!raw)return '';
+  const s=String(raw).trim();
+  let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m)return `${m[1]}-${m[2]}-${m[3]}`;
+  m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return '';
 }
 
-/* ===== تطبيق البيانات ===== */
-function applyPatients(text){
-  const table=parseCSV(text), head=table[0]||[];
-  let ni=head.findIndex(h=>h.includes('اسم')||/name/i.test(h)); if(ni<0)ni=0;
-  let di=head.findIndex(h=>h.includes('تاريخ')||/date|admission/i.test(h)); if(di<0)di=4;
-  patients=table.slice(1).map(r=>({name:r[ni]||'',admission:r[di]||'',row:r})).filter(p=>p.name);
-  patients.head=head; patients.ni=ni;
+/* ===== مزامنة أسماء المرضى (CSV + doGet في نفس الوقت، أول واحدة تنجح تكسب) ===== */
+function fetchWithTimeout(url,type,ms=25000){
+  const ctrl=new AbortController(), t=setTimeout(()=>ctrl.abort(),ms);
+  return fetch(url,{signal:ctrl.signal,cache:'no-store'})
+    .then(r=>{if(!r.ok)throw new Error('http '+r.status);return type==='json'?r.json():r.text();})
+    .finally(()=>clearTimeout(t));
 }
-function roundsFromCSV(text){
-  const rt=parseCSV(text), rh=(rt[0]||[]).map(norm);
-  const col=(label,fb)=>{const i=rh.findIndex(h=>h.includes(norm(label)));return i>=0?i:fb;};
-  const ix={date:col('تاريخ المرور',0),shift:col('الشيفت',1),dept:col('القسم',2),doc:col('الطبيب',3),
-    name:col('اسم المريض',4),admissionDate:col('تاريخ الدخول',5),residence:col('قسم الإقامة',6),diag:col('التشخيص',7),
-    plan:col('الخطة',8),notes:col('الملاحظات',9),time:col('ساعة المرور',10)};
-  return rt.slice(1).map(r=>{const o={};for(const k in ix)o[k]=r[ix[k]]||'';return o;});
+function viaCSV(){
+  return fetchWithTimeout(CSV_URL,'text').then(text=>{
+    const lines=text.split(/\r\n|\n/).filter(l=>l.trim()!=='');
+    if(lines.length<2)throw new Error('empty');
+    const heads=parseCSVLine(lines[0]).map(h=>h.replace(/^"|"$/g,'').trim());
+    let ni=heads.findIndex(h=>h.includes('اسم')||h.toLowerCase().includes('name'));
+    let di=heads.findIndex(h=>h.includes('تاريخ')||/date|admission/i.test(h));
+    if(ni<0)ni=0; if(di<0)di=4;
+    const list=[];
+    for(let i=1;i<lines.length;i++){
+      const c=parseCSVLine(lines[i]).map(x=>x.replace(/^"|"$/g,'').trim());
+      if(c[ni])list.push({name:c[ni],admissionDate:c[di]||''});
+    }
+    if(!list.length)throw new Error('empty');
+    return list;
+  });
 }
-async function getRoundsRaw(){
-  if(API_URL){
-    try{
-      const r=await fetch(API_URL,{cache:'no-store'});
-      const j=await r.json();
-      if(j&&j.status==='success'&&Array.isArray(j.rounds)) return j.rounds;
-    }catch(e){}
+function viaAPI(){
+  return fetchWithTimeout(API_URL+'?action=patients','json').then(j=>{
+    if(!j||j.status!=='success'||!Array.isArray(j.patients)||!j.patients.length)throw new Error('bad');
+    return j.patients.filter(p=>p.name);
+  });
+}
+function why(e){
+  return e&&e.name==='AbortError'?'انتهت المهلة':(e instanceof TypeError?'الاتصال اتمنع (شبكة/CORS/إضافة حظر)':((e&&e.message)||'خطأ'));
+}
+function firstSuccess(promises,names){
+  return new Promise((resolve,reject)=>{
+    const errs=[];
+    promises.forEach((p,i)=>p.then(resolve,e=>{
+      console.error(names[i],e);
+      errs[i]=names[i]+': '+why(e);
+      if(errs.filter(Boolean).length===promises.length)reject(new Error(errs.join(' | ')));
+    }));
+  });
+}
+function applyPatients(list,state){
+  patientsData=list.map(p=>({name:p.name,admissionDate:p.admissionDate||'',n:normalizeArabicText(p.name)}));
+  setState(state);
+}
+async function syncPatients(retry=true){
+  const t0=Date.now();
+  if(patientsData.length===0){
+    const c=safeGetLocal(CACHE_KEY);
+    if(c){try{const o=JSON.parse(c);if(o.list&&o.list.length){cacheTime=o.t||0;applyPatients(o.list,'refreshing');}}catch(e){}}
   }
-  return roundsFromCSV(await getText(ROUNDS_CSV_URL));
-}
-function finalizeRounds(raw){
-  rounds=raw.map(o=>{
-    o=Object.assign({},o);
-    const d=parseDate(o.date);
-    o._k=norm(o.name); o._ad=parseDate(o.admissionDate);
-    o._dk=dkey(d); o._t=(d?d.getTime():0)+timeMinutes(o.time)*60000;
-    return o;
-  }).filter(r=>r.name);
-}
-
-const DAY_RE=/(ال)?يوم\s+(ال)?واحد/, RC_RE=/رعايه\s+(ال)?استقبال/;
-function categorize(p){
-  const t=norm(pcol(p,'قسم الاقامة'));   // التصنيف من عمود قسم الإقامة بس
-  if(RC_RE.test(t)) return 'rc';
-  if(DAY_RE.test(t)) return 'day';
-  return 'in';
-}
-/* ربط المرورات بالمريض: الاسم + تاريخ الدخول */
-function buildIndex(){
-  const map=new Map(), now=Date.now(), shStart=currentShift().start;
-  rounds.forEach(r=>{r._m=false;});
-  rounds.forEach(r=>{let a=map.get(r._k);if(!a)map.set(r._k,a=[]);a.push(r);});
-  patients.forEach(p=>{
-    p._ad=parseDate(p.admission); p._k=norm(p.name); p._cat=categorize(p);
-    p._rs=(map.get(p._k)||[]).filter(r=>!p._ad||!r._ad||r._ad.getTime()===p._ad.getTime()).sort((a,b)=>a._t-b._t);
-    p._rs.forEach(r=>{r._m=true;}); p._last=p._rs[p._rs.length-1];
-    p._dept=pcol(p,'قسم الاقامة')||'غير محدد';
-    const s=parseInt(pcol(p,'مدة'),10);
-    p._stay=!isNaN(s)?s:(p._ad?Math.max(0,Math.floor((now-p._ad)/864e5)):null);
-    p._unr=!p._last||p._last._t<shStart;
-  });
-  const tk=dkey(new Date());   // مرورات اليوم بس
-  unlinked=patients.length?rounds.filter(r=>!r._m&&r._dk===tk).sort((a,b)=>b._t-a._t):[];
-}
-
-/* ===== الواجهة ===== */
-function renderUnl(){
-  const box=$('unl');
-  if(listTab!=='in'||!unlinked.length){box.innerHTML='';return;}
-  let h='<details class="grp unl"'+(unlOpen?' open':'')+'><summary><span class="gn">⚠️ مرورات اليوم غير المربوطة بمريض</span><span class="gm"><span class="gw">'+unlinked.length+'</span></span></summary>'
-    +'<div class="status">الاسم المكتوب في المرور (أو تاريخ الدخول) مش مطابق لأي مريض حالي. المعروض مرورات اليوم بس.</div>';
-  unlinked.forEach(r=>{
-    h+='<div class="rd"><div class="top"><span class="when">'+esc(r.name)+'</span><span class="who">'+esc(r.time)+' • '+esc(r.doc)+' • '+esc(r.dept)+'</span></div>'
-      +(r.admissionDate?field('تاريخ الدخول المكتوب',r.admissionDate):'')
-      +field('التشخيص',r.diag)+field('الخطة العلاجية',r.plan)+field('الملاحظات',r.notes)+'</div>';
-  });
-  box.innerHTML=h+'</details>';
-  box.querySelector('details').addEventListener('toggle',e=>{unlOpen=e.target.open;});
-}
-
-function renderKpis(base){
-  const n=base.length, un=base.filter(p=>p._unr).length;
-  const unr='<button class="kpi warn'+(onlyUnr?' on':'')+'" id="kUnr" type="button"><div class="v">'+un+'</div><div class="l">بدون مرور بالشيفت</div><div class="s">'+currentShift().name+'</div></button>';
-  if(listTab==='in'){
-    $('kpis').className='kpis';
-    $('kpis').innerHTML='<div class="kpi"><div class="v">'+n+'</div><div class="l">إجمالي المرضى</div></div>'
-      +'<div class="kpi"><div class="v">'+Math.round(n/TOTAL_BEDS*100)+'%</div><div class="l">نسبة الإشغال</div><div class="s">'+n+' من '+TOTAL_BEDS+' سرير</div></div>'+unr;
-  }else{
-    $('kpis').className='kpis two';
-    $('kpis').innerHTML='<div class="kpi"><div class="v">'+n+'</div><div class="l">مرضى '+LISTS[listTab]+'</div><div class="s">خارج الـ '+TOTAL_BEDS+' سرير</div></div>'+unr;
+  if(patientsData.length===0)setState(syncState==='failed'?'retrying':'loading');
+  else if(syncState!=='refreshing')setState('refreshing');
+  try{
+    const list=await firstSuccess([viaCSV(),viaAPI()],['CSV','API']);
+    lastErr='';
+    cacheTime=Date.now();
+    safeSetLocal(CACHE_KEY,JSON.stringify({t:cacheTime,list}));
+    applyPatients(list,'ok');
+  }catch(e){
+    lastErr=e.message;
+    if(retry&&Date.now()-t0<4000){await new Promise(r=>setTimeout(r,1500));return syncPatients(false);}
+    setState(patientsData.length?'cachedOnly':'failed');
   }
-  $('kUnr').onclick=()=>{onlyUnr=!onlyUnr;renderList();$('fbar').scrollIntoView({behavior:'smooth',block:'nearest'});};
 }
-
-function patientBtn(p){
-  const b=document.createElement('button'); b.type='button'; b.className='pt'+(p._stay!==null&&p._stay>=10?' long':'');
-  b.innerHTML='<div><div class="n"></div><div class="m"></div></div><div class="badges"></div>';
-  b.querySelector('.n').textContent=p.name;
-  b.querySelector('.m').textContent=(listTab!=='in'?p._dept+' • ':'')+(p._stay===null?'الدخول: '+fmtDate(p._ad):'دخول '+fmtDate(p._ad)+' • إقامة '+p._stay+' يوم')+(p._last?' • آخر مرور: '+p._last.date+' '+p._last.time:'');
-  const bg=b.querySelector('.badges');
-  const add=(t,w)=>{const x=document.createElement('span');x.className='badge'+(w?' w':'');x.textContent=t;bg.appendChild(x);};
-  add(p._rs.length?p._rs.length+' مرور':'لا يوجد مرورات مسجلة',!p._rs.length);
-  if(p._rs.length&&p._unr) add('لا مرور خلال الشيفت',true);
-  b.onclick=()=>openPatient(p);
-  return b;
-}
-
-function renderList(){
-  renderUnl();
-  const cnt={in:0,day:0,rc:0}; patients.forEach(p=>cnt[p._cat]++);
-  $('cIn').textContent=cnt.in?'('+cnt.in+')':''; $('cDay').textContent=cnt.day?'('+cnt.day+')':''; $('cRc').textContent=cnt.rc?'('+cnt.rc+')':'';
-  const base=patients.filter(p=>p._cat===listTab);
-  renderKpis(base);
-  $('fbar').classList.toggle('hide',!onlyUnr);
-  const words=norm($('q').value).split(' ').filter(Boolean), box=$('list'); box.innerHTML='';
-  const shown=base.filter(p=>{
-    if(onlyUnr&&!p._unr) return false;
-    if(!words.length) return true;
-    const hay=norm(p.name+' '+p._dept+' '+pcol(p,'القسم المعالج'));
-    return words.every(w=>hay.includes(w));
-  });
-  if(!shown.length){box.innerHTML='<div class="empty">'+(base.length?'لا توجد نتائج':'لا يوجد مرضى في '+LISTS[listTab])+'</div>';return;}
-  const byDate=(a,b)=>(b._ad?b._ad.getTime():0)-(a._ad?a._ad.getTime():0);
-  if(listTab!=='in'){shown.sort(byDate).forEach(p=>box.appendChild(patientBtn(p)));return;}
-  const groups={};
-  shown.forEach(p=>(groups[p._dept]=groups[p._dept]||[]).push(p));
-  const force=words.length>0||onlyUnr;   // وقت البحث أو الفلتر الأقسام بتتفتح لوحدها
-  Object.keys(groups).sort((a,b)=>a.localeCompare(b,'ar')).forEach(dept=>{
-    const arr=groups[dept].sort(byDate), warn=arr.filter(p=>p._unr).length;
-    const d=document.createElement('details'); d.className='grp'; d.open=force||openDepts.has(dept);
-    const sm=document.createElement('summary');
-    sm.innerHTML='<span class="gn"></span><span class="gm"></span>';
-    sm.querySelector('.gn').textContent=dept;
-    sm.querySelector('.gm').innerHTML=(warn?'<span class="gw">⚠ '+warn+'</span>':'')+'<span class="gc">'+arr.length+'</span>';
-    d.appendChild(sm);
-    arr.forEach(p=>d.appendChild(patientBtn(p)));
-    d.addEventListener('toggle',()=>{if(force)return; d.open?openDepts.add(dept):openDepts.delete(dept);});
-    box.appendChild(d);
-  });
-}
-
-function field(label,val){return '<div class="f"><div class="l">'+label+'</div><div class="v">'+esc(val||'—')+'</div></div>';}
-function lastVal(p,k){for(let i=p._rs.length-1;i>=0;i--) if(p._rs[i][k]) return p._rs[i][k]; return '';}
-
-function show(view){
-  ['list','detail','stats'].forEach(v=>$(v+'View').classList.toggle('hide',v!==view));
-  $('back').classList.toggle('hide',view==='list');
-  $('statsBtn').classList.toggle('hide',view!=='list');
-  scrollTo(0,0);
-}
-let savedY=0;
-let inSub=false;
-function pushSub(v){try{history.pushState({sub:v},'');inSub=true;}catch(e){inSub=false;}}
-function goList(){show('list');renderList();scrollTo(0,savedY);}
-window.addEventListener('popstate',()=>{
-  if(!$('listView').classList.contains('hide')) return;
-  inSub=false; goList();
-});
-function openPatient(p){savedY=window.scrollY;current=p;pushSub('detail');show('detail');renderDetail();}
-
-function summaryText(p){
-  return ['*ملخص حالة مريض*','الاسم: '+p.name,'القسم: '+p._dept,
-    'الغرفة/السرير: '+(pcol(p,'رقم الغرفة')||'—')+' / '+(pcol(p,'رقم السرير')||'—'),
-    'مدة الإقامة: '+(p._stay===null?'—':p._stay+' يوم'),
-    'آخر تشخيص: '+(lastVal(p,'diag')||'—'),
-    'آخر خطة علاجية: '+(lastVal(p,'plan')||'—')].join('\n');
-}
-async function copyText(t){
-  try{await navigator.clipboard.writeText(t);return true;}
-  catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();
-    let ok=false;try{ok=document.execCommand('copy');}catch(e2){}a.remove();return ok;}
-}
-
-function renderDetail(){
-  const p=current, rs=p._rs, ordered=newestFirst?rs.slice().reverse():rs;
-  let h='';
-  if(p._unr) h+='<div class="alert">⚠️ '+(rs.length?'لا يوجد مرور مسجل خلال '+currentShift().name+' (آخر مرور: '+esc(p._last.date+' '+p._last.time)+')':'لا توجد مرورات مسجلة لهذا المريض')+'</div>';
-  h+='<div class="profile"><h2>'+esc(p.name)+'</h2><div class="grid">'
-    +'<div><div class="l">تاريخ الدخول</div><div class="v">'+fmtDate(p._ad)+'</div></div>'
-    +'<div><div class="l">مدة الإقامة</div><div class="v">'+(p._stay===null?'—':p._stay+' يوم')+'</div></div>'
-    +'<div><div class="l">القسم المعالج</div><div class="v">'+esc(pcol(p,'القسم المعالج')||'—')+'</div></div>'
-    +'<div><div class="l">قسم الإقامة</div><div class="v">'+esc(p._dept)+'</div></div>'
-    +'<div><div class="l">الغرفة / السرير</div><div class="v">'+esc(pcol(p,'رقم الغرفة')||'—')+' / '+esc(pcol(p,'رقم السرير')||'—')+'</div></div>'
-    +'<div><div class="l">القانون</div><div class="v">'+esc(pcol(p,'القانون')||'—')+'</div></div>'
-    +'<div><div class="l">آخر تشخيص مسجل</div><div class="v">'+esc(lastVal(p,'diag')||'—')+'</div></div>'
-    +'<div><div class="l">عدد المرورات</div><div class="v">'+rs.length+'</div></div>'
-    +'</div><div class="acts"><button class="act" id="cpy">نسخ الملخص</button><button class="act alt" id="wa">إرسال واتساب</button><button class="act pl" id="prt">طباعة</button></div></div>';
-  h+='<div class="tl-head"><h3>المرورات المسجلة</h3>'+(rs.length>1?'<button class="tog" id="tog">'+(newestFirst?'الأقدم أولاً':'الأحدث أولاً')+'</button>':'')+'</div>';
-  if(!rs.length) h+='<div class="empty">لا توجد مرورات مسجلة لهذا المريض بعد.</div>';
-  else{
-    h+='<div class="tl">';
-    ordered.forEach(r=>{
-      h+='<div class="rd"><div class="top"><span class="when">'+esc(r.date)+' — '+esc(r.time)+'</span>'
-        +'<span class="who">'+esc(r.doc)+' • '+esc(r.dept)+' • '+esc(r.shift)+'</span></div>'
-        +field('التشخيص',r.diag)+field('الخطة العلاجية',r.plan)+field('الملاحظات',r.notes)+'</div>';
-    });
-    h+='</div>';
-  }
-  $('detailView').innerHTML=h;
-  const t=$('tog'); if(t) t.onclick=()=>{newestFirst=!newestFirst;renderDetail();};
-  $('cpy').onclick=async()=>{const ok=await copyText(summaryText(p));$('cpy').textContent=ok?'تم النسخ ✓':'تعذر النسخ';setTimeout(()=>{$('cpy').textContent='نسخ الملخص';},2000);};
-  $('wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(summaryText(p)),'_blank');
-  $('prt').onclick=()=>window.print();
-}
-
-/* ===== الطوارئ ===== */
-let er=[];
-function parseDT(s){
-  const m=String(s||'').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})/);
-  return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):parseDate(s);
-}
-function ago(d){
-  if(!d) return '';
-  const m=Math.max(0,Math.floor((Date.now()-d)/6e4));
-  if(m<60) return 'منذ '+m+' دقيقة';
-  const h=Math.floor(m/60);
-  return h<48?'منذ '+h+' ساعة':'منذ '+Math.floor(h/24)+' يوم';
-}
-function applyER(text){
-  const t=parseCSV(text), h=(t[0]||[]).map(norm);
-  const c=(l,f)=>{const i=h.findIndex(x=>x.includes(norm(l)));return i>=0?i:f;};
-  const ix={name:c('اسم المريض',1),dt:c('تاريخ الدخول',3),doc:c('اسم الطبيب',4),way:c('طريقة الدخول',5),visit:c('رقم الزيارة',6)};
-  er=t.slice(1).map(r=>({name:r[ix.name]||'',d:parseDT(r[ix.dt]),doc:r[ix.doc]||'',way:r[ix.way]||'',visit:r[ix.visit]||''}))
-    .filter(x=>x.name).sort((a,b)=>(b.d?b.d.getTime():0)-(a.d?a.d.getTime():0));
-}
-function renderER(){
-  $('erN').textContent=er.length?'('+er.length+')':'';
-  $('erKpis').innerHTML='<div class="kpi"><div class="v">'+er.length+'</div><div class="l">مرضى الطوارئ الآن</div></div>';
-  const words=norm($('erq').value).split(' ').filter(Boolean), box=$('erList'); box.innerHTML='';
-  const shown=er.filter(x=>!words.length||words.every(w=>norm(x.name+' '+x.doc+' '+x.visit).includes(w)));
-  if(!shown.length){box.innerHTML='<div class="empty">'+(er.length?'لا توجد نتائج':'لا يوجد مرضى في الطوارئ')+'</div>';return;}
-  shown.forEach(x=>{
-    const b=document.createElement('div'); b.className='pt st';
-    b.innerHTML='<div><div class="n"></div><div class="m"></div></div><div class="badges"></div>';
-    b.querySelector('.n').textContent=x.name;
-    b.querySelector('.m').textContent=[x.d?x.d.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',x.doc,x.way].filter(Boolean).join(' • ');
-    const bg=b.querySelector('.badges');
-    const add=t=>{if(!t)return;const s=document.createElement('span');s.className='badge';s.textContent=t;bg.appendChild(s);};
-    add(ago(x.d)); add(x.visit?'زيارة '+x.visit:'');
-    box.appendChild(b);
-  });
-}
-function setTab(t){
-  tab=t;
-  if(t!=='er'){listTab=t;onlyUnr=false;renderList();}
-  $('inWrap').classList.toggle('hide',t==='er'); $('erWrap').classList.toggle('hide',t!=='er');
-  [['in','tIn'],['day','tDay'],['rc','tRc'],['er','tEr']].forEach(x=>$(x[1]).classList.toggle('on',x[0]===t));
-}
-
-/* ===== إحصائيات اليوم ===== */
-function renderStats(){
-  const tk=dkey(new Date());
-  const today=rounds.filter(r=>r._dk===tk);
-  const docs={};
-  today.forEach(r=>{
-    const d=r.doc||'غير مسجل'; const o=docs[d]=docs[d]||{m:0,e:0,o:0};
-    o[shiftOf(r)]++;
-  });
-  const cov=f=>patients.filter(p=>p._rs.some(r=>r._dk===tk&&f(r))).length;
-  const n=patients.length;
-  let tm=0,te=0,to=0, rows='';
-  Object.keys(docs).sort((a,b)=>(docs[b].m+docs[b].e+docs[b].o)-(docs[a].m+docs[a].e+docs[a].o)).forEach(d=>{
-    const o=docs[d]; tm+=o.m;te+=o.e;to+=o.o;
-    rows+='<tr><td>'+esc(d)+'</td><td>'+o.m+'</td><td>'+o.e+'</td><td>'+(o.m+o.e+o.o)+'</td></tr>';
-  });
-  let h='<h3 style="margin:4px 2px 12px">إحصائيات مرورات اليوم — '+fmtDate(new Date())+'</h3>'
-   +'<div class="kpis"><div class="kpi"><div class="v">'+cov(()=>true)+'</div><div class="l">مرضى تم المرور عليهم</div><div class="s">من '+n+'</div></div>'
-   +'<div class="kpi"><div class="v">'+cov(r=>shiftOf(r)==='m')+'</div><div class="l">تغطية الصباحي</div><div class="s">من '+n+'</div></div>'
-   +'<div class="kpi"><div class="v">'+cov(r=>shiftOf(r)==='e')+'</div><div class="l">تغطية المسائي</div><div class="s">من '+n+'</div></div></div>';
-  if(!today.length) h+='<div class="empty">لا توجد مرورات مسجلة اليوم حتى الآن.</div>';
-  else h+='<div class="tbl-wrap"><table><thead><tr><th>الطبيب</th><th>صباحي</th><th>مسائي</th><th>الإجمالي</th></tr></thead><tbody>'+rows
-   +'</tbody><tfoot><tr><td>الإجمالي</td><td>'+tm+'</td><td>'+te+'</td><td>'+(tm+te+to)+'</td></tr></tfoot></table></div>'
-   +'<div class="status">الأرقام تعدّ المرورات المسجلة (مرور لكل مريض). الصباحي من 8 ص إلى 8 م، والمسائي من 8 م إلى 8 ص، حسب ساعة المرور.</div>';
-  $('statsView').innerHTML=h;
-}
-
-/* ===== التحميل ===== */
-const LS='mgr_cache_v3';
-function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||'null')||{};}catch(e){return {};}}
-function lsSet(o){try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}}
-async function getText(url){
-  const r=await fetch(url,{cache:'no-store'});
-  if(!r.ok) throw new Error('رد جوجل '+r.status);
-  return r.text();
-}
-function refreshViews(){
-  buildIndex(); renderList();
-  $('sub').textContent=patients.filter(p=>p._cat==='in').length+' مريض مقيم';
-  if(current&&!$('detailView').classList.contains('hide')){
-    current=patients.find(p=>p._k===current._k&&(!p._ad||!current._ad||p._ad.getTime()===current._ad.getTime()))||current;
-    renderDetail();
-  }
-  if(!$('statsView').classList.contains('hide')) renderStats();
-}
-async function load(force){
-  const cache=lsGet(), st=$('status'), rb=$('refresh');
-  if(!force&&cache.p){applyPatients(cache.p);if(cache.r)finalizeRounds(JSON.parse(cache.r));refreshViews();}
-  if(!force&&cache.e){applyER(cache.e);renderER();}
-  rb.disabled=true; st.className='status'; st.textContent='جاري تحديث البيانات...';
-  let pDone=false,rDone=false,eDone=false,errs=[];
-  const finish=()=>{
-    if(!(pDone&&rDone&&eDone)) return;
-    rb.disabled=false; st.className='status'+(errs.length?' err':'');
-    st.textContent=errs.length?errs.join(' — '):'';
-    if(!errs.length) $('sub').textContent=patients.filter(p=>p._cat==='in').length+' مريض مقيم • آخر تحديث '+new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+function setState(s){
+  syncState=s;
+  const el=loadingIndicator;
+  const msg=(txt,color,withRetry)=>{
+    el.style.color=color;el.textContent=txt;
+    if(withRetry){
+      const b=document.createElement('button');
+      b.type='button';b.textContent='إعادة المحاولة 🔄';
+      b.style.cssText='margin-right:8px;font-family:inherit;padding:3px 10px;border-radius:6px;border:1px solid currentColor;background:#fff;color:inherit;cursor:pointer;font-weight:700';
+      b.onclick=()=>{syncPromise=syncPatients();};
+      el.appendChild(b);
+    }
+    if(lastErr&&(s==='failed'||s==='cachedOnly')){
+      const d=document.createElement('div');
+      d.style.cssText='font-size:11px;font-weight:400;direction:rtl;margin-top:4px;color:#475569';
+      d.textContent='السبب: '+lastErr;
+      el.appendChild(d);
+    }
   };
-  const pp=getText(CSV_URL).then(t=>{applyPatients(t);cache.p=t;lsSet(cache);refreshViews();st.textContent='جاري تحميل المرورات...';})
-    .catch(e=>errs.push('تعذر تحميل قائمة المرضى ('+(e instanceof TypeError?'الاتصال اتمنع':e.message)+')'))
-    .finally(()=>{pDone=true;finish();});
-  const rp=getRoundsRaw().then(raw=>{finalizeRounds(raw);cache.r=JSON.stringify(raw);lsSet(cache);if(patients.length)refreshViews();})
-    .catch(e=>errs.push('تعذر تحميل سجل المرور ('+(e instanceof TypeError?'الاتصال اتمنع':e.message)+')، تأكد إن التاب منشور'))
-    .finally(()=>{rDone=true;finish();});
-  const ep=getText(ER_CSV_URL).then(t=>{applyER(t);cache.e=t;lsSet(cache);renderER();$('erStatus').textContent='';})
-    .catch(e=>{$('erStatus').className='status err';$('erStatus').textContent='تعذر تحميل مرضى الطوارئ ('+(e instanceof TypeError?'الاتصال اتمنع':e.message)+')';})
-    .finally(()=>{eDone=true;finish();});
-  await Promise.all([pp,rp,ep]);
+  if(s==='loading')msg('⏳ جاري تحميل أسماء المرضى... خانات الأسماء مقفولة لحين الانتهاء','#2563eb');
+  else if(s==='refreshing')msg('🔄 جاري تحديث قائمة المرضى... خانات الأسماء مقفولة لحين الانتهاء','#2563eb');
+  else if(s==='retrying')msg('🔄 جاري إعادة المحاولة...','#2563eb');
+  else if(s==='ok'){
+    msg(`✅ تم تحميل ${patientsData.length} مريض بنجاح`,'#16a34a');
+    setTimeout(()=>{if(syncState==='ok')el.textContent='';},3000);
+  }else if(s==='cachedOnly')
+    msg('⚠️ تعذر تحديث القائمة، يتم استخدام آخر نسخة محفوظة'+(cacheTime?' ('+new Date(cacheTime).toLocaleString('ar-EG')+')':''),'#d97706',true);
+  else msg('⚠️ تعذر تحميل قائمة المرضى بأي طريقة. تم فتح التعديل اليدوي، اكتب الاسم رباعي كامل وراجعه جيدًا.','#dc2626',true);
+  Array.from(tbody.rows).forEach(tr=>tr._sync&&tr._sync());
 }
 
-/* ===== الأحداث ===== */
-$('q').addEventListener('input',renderList);
-$('erq').addEventListener('input',renderER);
-$('tIn').onclick=()=>setTab('in');
-$('tDay').onclick=()=>setTab('day');
-$('tRc').onclick=()=>setTab('rc');
-$('tEr').onclick=()=>setTab('er');
-$('fclear').onclick=()=>{onlyUnr=false;renderList();};
-$('back').onclick=()=>{if(inSub)history.back();else goList();};
-$('statsBtn').onclick=()=>{savedY=window.scrollY;pushSub('stats');show('stats');renderStats();};
-$('refresh').onclick=()=>load(true);
-$('logout').onclick=()=>{try{localStorage.removeItem('mgr_ok');localStorage.removeItem(LS);}catch(e){} location.reload();};
-
-/* ===== كلمة المرور ===== */
-function unlock(){$('login').classList.add('hide');$('app').classList.remove('hide');load(false);}
-function tryLogin(){
-  if($('pw').value.trim()===PASSWORD){try{localStorage.setItem('mgr_ok','1');}catch(e){} unlock();}
-  else{$('pwErr').textContent='كلمة المرور غير صحيحة';$('pw').select();}
+function renumberRows(){
+  Array.from(tbody.rows).forEach((tr,i)=>{const c=tr.querySelector('.row-num');if(c)c.textContent=i+1;});
 }
-$('pwBtn').onclick=tryLogin;
-$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin();});
-let ok=false;try{ok=localStorage.getItem('mgr_ok')==='1';}catch(e){}
-if(ok) unlock(); else $('pw').focus();
+
+/* ===== إضافة صف ===== */
+function addRow(rowData={}){
+  const tr=document.createElement('tr');
+
+  const tdNum=document.createElement('td');tdNum.className='row-num';tr.appendChild(tdNum);
+
+  const tdName=document.createElement('td');
+  const wrap=document.createElement('div');wrap.className='name-cell-wrapper';
+  const nameInput=document.createElement('input');
+  nameInput.type='text';nameInput.className='table-input name-input';
+  nameInput.autocomplete='off';nameInput.value=rowData.name||'';
+  const suggestionsBox=document.createElement('div');suggestionsBox.className='suggestions-box';
+  const warnBox=document.createElement('div');warnBox.className='name-warn no-print';
+  warnBox.innerHTML='<div>⚠️ هذا الاسم غير مسجل في قاعدة بيانات المرضى.<br>برجاء التأكد من كتابة الاسم رباعي كامل.</div>'
+    +'<div class="wbtns"><button type="button" class="w-go">استمرار بهذا الاسم</button><button type="button" class="w-retry">بحث مرة أخرى</button></div>';
+  wrap.append(nameInput,suggestionsBox,warnBox);
+  tdName.appendChild(wrap);tr.appendChild(tdName);
+
+  const tdDate=document.createElement('td');
+  const dateCell=document.createElement('input');
+  dateCell.type='date';dateCell.className='table-input table-date-input';dateCell.value=rowData.date||'';
+  tdDate.appendChild(dateCell);tr.appendChild(tdDate);
+
+  ['residence','diag','plan','notes'].forEach(f=>{
+    const td=document.createElement('td');
+    td.setAttribute('contenteditable','true');td.textContent=rowData[f]||'';
+    tr.appendChild(td);
+  });
+
+  const tdDel=document.createElement('td');tdDel.className='no-print';
+  const delBtn=document.createElement('button');
+  delBtn.type='button';delBtn.className='delete-row-btn';delBtn.textContent='🗑️';delBtn.title='حذف هذا الصف';
+  delBtn.addEventListener('click',()=>{
+    if(confirm('حذف هذا المريض من الشيت؟')){tr.remove();renumberRows();saveToLocalStorage();}
+  });
+  tdDel.appendChild(delBtn);tr.appendChild(tdDel);
+
+  function closeSuggestions(){suggestionsBox.classList.remove('open');suggestionsBox.innerHTML='';}
+  function hideWarn(){warnBox.classList.remove('open');}
+  function findExact(typed){const q=normalizeArabicText(typed);return patientsData.filter(p=>p.n===q);}
+
+  /* true = المزامنة نجحت والاسم مش في القاعدة والدكتور لسه ما أكدش */
+  function needsConfirm(){
+    const typed=nameInput.value.trim();
+    if(!typed)return false;
+    if(syncState!=='ok'&&syncState!=='cachedOnly')return false;
+    if(nameInput.dataset.confirmed===typed)return false;
+    return findExact(typed).length===0;
+  }
+
+  /* مزامنة حالة الصف مع حالة تحميل الأسماء */
+  function syncRow(){
+    const lock=syncState==='loading'||syncState==='refreshing';   // مقفولة لحد ما المزامنة تخلص (في كل فتح)
+    nameInput.readOnly=lock;
+    nameInput.classList.toggle('loading',lock);
+    nameInput.placeholder=lock?'⏳ جاري تحميل أسماء المرضى...':'ابحث أو اكتب اسم المريض...';
+    if(!needsConfirm())hideWarn();
+    else if(document.activeElement!==nameInput)warnBox.classList.add('open');
+  }
+  tr._sync=syncRow;
+  tr._needsConfirm=needsConfirm;
+  tr._showWarn=()=>warnBox.classList.add('open');
+
+  function applyPatientSelection(p){
+    nameInput.value=p.name;
+    const d=parseDateToInputValue(p.admissionDate);
+    if(d)dateCell.value=d;
+    hideWarn();nameInput.classList.remove('manual');delete nameInput.dataset.confirmed;
+    closeSuggestions();saveToLocalStorage();
+  }
+
+  warnBox.querySelector('.w-go').addEventListener('click',()=>{
+    nameInput.dataset.confirmed=nameInput.value.trim();
+    nameInput.classList.add('manual');hideWarn();
+  });
+  warnBox.querySelector('.w-retry').addEventListener('click',()=>{hideWarn();nameInput.focus();});
+
+  function renderSuggestions(query){
+    suggestionsBox.innerHTML='';
+    const q=normalizeArabicText(query);
+    if(!q||patientsData.length===0){closeSuggestions();return;}
+    const words=q.split(' ').filter(Boolean);
+    const matches=[];
+    for(const p of patientsData){
+      if(!words.every(w=>p.n.includes(w)))continue;
+      let s=0;
+      if(p.n===q)s+=200;
+      if(p.n.startsWith(q))s+=100;
+      if(p.n.includes(q))s+=50;
+      s+=words.length*10;
+      matches.push({p,s});
+    }
+    matches.sort((a,b)=>b.s-a.s);
+    if(!matches.length){
+      const e=document.createElement('div');e.className='suggestion-empty';e.textContent='لا يوجد مريض بهذا الاسم';
+      suggestionsBox.appendChild(e);suggestionsBox.classList.add('open');return;
+    }
+    matches.slice(0,20).forEach(({p})=>{
+      const it=document.createElement('div');it.className='suggestion-item';
+      const ns=document.createElement('span');ns.textContent=p.name;it.appendChild(ns);
+      if(p.admissionDate){
+        const ds=document.createElement('span');ds.className='sugg-date';
+        ds.textContent='تاريخ الدخول: '+p.admissionDate;it.appendChild(ds);
+      }
+      it.addEventListener('mousedown',e=>{e.preventDefault();applyPatientSelection(p);});
+      let sy=0,sx=0;
+      it.addEventListener('touchstart',e=>{sy=e.touches[0].clientY;sx=e.touches[0].clientX;},{passive:true});
+      it.addEventListener('touchend',e=>{
+        const t=e.changedTouches[0];
+        if(Math.abs(t.clientY-sy)>10||Math.abs(t.clientX-sx)>10)return;
+        e.preventDefault();applyPatientSelection(p);
+      },{passive:false});
+      suggestionsBox.appendChild(it);
+    });
+    suggestionsBox.classList.add('open');
+  }
+
+  nameInput.addEventListener('input',e=>{
+    hideWarn();
+    if(nameInput.dataset.confirmed!==e.target.value.trim())nameInput.classList.remove('manual');
+    renderSuggestions(e.target.value);
+    saveToLocalStorage();
+  });
+  nameInput.addEventListener('focus',e=>{if(e.target.value.trim()&&!nameInput.readOnly)renderSuggestions(e.target.value);});
+  nameInput.addEventListener('blur',()=>{
+    setTimeout(()=>{
+      closeSuggestions();
+      const typed=nameInput.value.trim();
+      if(typed&&patientsData.length){
+        const ex=findExact(typed);
+        if(ex.length===1&&!dateCell.value){
+          const d=parseDateToInputValue(ex[0].admissionDate);
+          if(d){dateCell.value=d;saveToLocalStorage();}
+        }
+      }
+      if(needsConfirm())warnBox.classList.add('open');
+    },250);
+  });
+
+  dateCell.addEventListener('input',saveToLocalStorage);
+  tr.querySelectorAll('td[contenteditable="true"]').forEach(td=>td.addEventListener('input',saveToLocalStorage));
+
+  /* الصفوف المسترجعة من الحفظ المحلي أو الرابط: الاسم بيتراجع على القائمة من جديد،
+     ومش بيتعتبر مؤكد غير لو الدكتور كان ضغط "استمرار بهذا الاسم" بنفسه قبل كده */
+  if(rowData.name&&rowData.manual){nameInput.dataset.confirmed=rowData.name.trim();nameInput.classList.add('manual');}
+
+  tbody.appendChild(tr);
+  renumberRows();
+  syncRow();
+}
+
+/* ===== حفظ محلي ===== */
+function saveToLocalStorage(){
+  const data={date:currentDateFormatted,dept:deptInput.value,doc:docInput.value,rows:[]};
+  Array.from(tbody.rows).forEach(tr=>{
+    const ni=tr.querySelector('.name-input'), nm=ni.value.trim();
+    data.rows.push({
+      name:nm,
+      manual:!!nm&&ni.dataset.confirmed===nm,   // الدكتور أكد الاسم يدويًا بنفسه
+      date:tr.querySelector('.table-date-input').value,
+      residence:tr.cells[3].innerText.trim(),
+      diag:tr.cells[4].innerText.trim(),
+      plan:tr.cells[5].innerText.trim(),
+      notes:tr.cells[6].innerText.trim()
+    });
+  });
+  safeSetLocal('sidnawi_round_data',JSON.stringify(data));
+}
+
+function loadInitialData(){
+  let data=null;
+  if(window.location.hash&&window.location.hash.startsWith('#data=')){
+    try{
+      data=decodeDataFromHash(window.location.hash.substring(6));
+      safeSetLocal('sidnawi_round_data',JSON.stringify(data));
+      history.replaceState(null,document.title,window.location.pathname+window.location.search);
+    }catch(e){console.error('خطأ في قراءة بيانات الرابط المشترك:',e);}
+  }
+  if(!data){
+    const saved=safeGetLocal('sidnawi_round_data');
+    if(saved){try{data=JSON.parse(saved);}catch(e){}}
+  }
+  if(data){
+    deptInput.value=data.dept||'';docInput.value=data.doc||'';
+    if(data.rows&&data.rows.length>0){data.rows.forEach(r=>addRow(r));return;}
+  }
+  for(let i=1;i<=5;i++)addRow();
+}
+
+/* ===== الحفظ على Google Sheets ===== */
+async function saveToCloud(){
+  const rows=Array.from(tbody.rows).map(tr=>({
+    name:tr.querySelector('.name-input').value.trim(),
+    admissionDate:tr.querySelector('.table-date-input').value,
+    residence:tr.cells[3].innerText.trim(),
+    diag:tr.cells[4].innerText.trim(),
+    plan:tr.cells[5].innerText.trim(),
+    notes:tr.cells[6].innerText.trim()
+  })).filter(r=>r.name!=='');
+  if(rows.length===0){alert('لا يوجد بيانات مرضى لحفظها.');return false;}
+  const payload={
+    date:currentDateFormatted,
+    shift:new Date().getHours()>=14?'مسائي':'صباحي',
+    dept:deptInput.value.trim()||'عام',
+    doc:docInput.value.trim()||'غير مسجل',
+    rows
+  };
+  try{
+    const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    return (await res.json()).status==='success';
+  }catch(e){
+    alert('⚠️ تم فتح الطباعة، ولكن تعذر الحفظ السحابي الحالي.');
+    return false;
+  }
+}
+
+async function saveAndPrint(){
+  const deptVal=deptInput.value.trim(), docVal=docInput.value.trim();
+  if(!deptVal||!docVal){
+    alert('⚠️ تنبيه هام:\nمن فضلك اكتب "اسم القسم" و "اسم الطبيب" في الأعلى قبل الحفظ والطباعة.');
+    (deptVal?docInput:deptInput).focus();
+    return;
+  }
+  const btn=document.getElementById('cloud-save-btn'), originalText=btn.textContent;
+  btn.disabled=true;btn.textContent='جاري التحقق من الأسماء... ⏳';
+  try{await syncPromise;}catch(e){}
+
+  const pending=Array.from(tbody.rows).find(tr=>tr._needsConfirm&&tr._needsConfirm());
+  if(pending){
+    btn.textContent=originalText;btn.disabled=false;
+    pending._showWarn();
+    pending.scrollIntoView({behavior:'smooth',block:'center'});
+    alert('⚠️ فيه اسم مريض غير مسجل في قاعدة البيانات.\nتأكد من الاسم رباعي كامل، ثم اختر "استمرار بهذا الاسم" أو "بحث مرة أخرى" واضغط حفظ تاني.');
+    return;
+  }
+
+  btn.textContent='جاري الحفظ... ⏳';
+  await saveToCloud();
+  btn.textContent='جاري فتح الطباعة...';
+  customPrint();
+  setTimeout(()=>{btn.textContent=originalText;btn.disabled=false;},1500);
+}
+
+function clearData(){
+  if(confirm('هل أنت متأكد من مسح جميع بيانات الشيت الحالي وبدء شيت جديد؟')){
+    safeRemoveLocal('sidnawi_round_data');
+    history.replaceState(null,document.title,window.location.pathname+window.location.search);
+    location.reload();
+  }
+}
+
+deptInput.addEventListener('input',saveToLocalStorage);
+docInput.addEventListener('input',saveToLocalStorage);
+
+/* بنبدأ المزامنة قبل بناء الجدول عشان الأسماء توصل أسرع */
+syncPromise=syncPatients();
+loadInitialData();
+
+function customPrint(){
+  const dept=deptInput.value.trim()||'عام';
+  const shift=new Date().getHours()>=14?'مسائي':'صباحي';
+  document.title=`شيت_مرور_${dept}_${shift}_${currentDateFormatted}`;
+  window.print();
+  document.title=originalTitle;
+}
 </script>
 </body>
 </html>
