@@ -113,6 +113,7 @@ const originalTitle=document.title;
 const API_URL="https://script.google.com/macros/s/AKfycbyK93D20fAUN3ZTUi03WA4xudNs17OyQLBnVF84RB0nLJDjCughOab5aWjms55XmrCNDw/exec";
 const CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQeEUxAcEspHRKlu7XJ6WIyN7__IMKqzSo1iMryvgH1T3upSkuXpkOTb9sSeDQhhuokPe4ZFem3P1mW/pub?gid=95330193&single=true&output=csv";
 const CACHE_KEY='sidnawi_patients_cache';
+const FRESH_MS=3*60*1000;   // لو القائمة المحفوظة أحدث من 3 دقايق مفيش داعي نسأل جوجل تاني
 
 /* loading=مفيش بيانات (الأسماء مقفولة) | refreshing/retrying=فيه بيانات والتحديث شغال
    ok=تمت المزامنة | cachedOnly=التحديث فشل واستخدمنا نسخة محفوظة | failed=فشلت الطريقتين (يدوي) */
@@ -229,7 +230,12 @@ async function syncPatients(retry=true){
   const t0=Date.now();
   if(patientsData.length===0){
     const c=safeGetLocal(CACHE_KEY);
-    if(c){try{const o=JSON.parse(c);if(o.list&&o.list.length){cacheTime=o.t||0;applyPatients(o.list,'refreshing');}}catch(e){}}
+    if(c){try{const o=JSON.parse(c);if(o.list&&o.list.length){
+        cacheTime=o.t||0;
+        const fresh=Date.now()-cacheTime<FRESH_MS;
+        applyPatients(o.list,fresh?'ok':'refreshing');
+        if(fresh)return;
+      }}catch(e){}}
   }
   if(patientsData.length===0)setState(syncState==='failed'?'retrying':'loading');
   else if(syncState!=='refreshing')setState('refreshing');
