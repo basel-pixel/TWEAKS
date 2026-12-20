@@ -113,6 +113,7 @@ const originalTitle=document.title;
 const API_URL="https://script.google.com/macros/s/AKfycbyK93D20fAUN3ZTUi03WA4xudNs17OyQLBnVF84RB0nLJDjCughOab5aWjms55XmrCNDw/exec";
 const CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vQeEUxAcEspHRKlu7XJ6WIyN7__IMKqzSo1iMryvgH1T3upSkuXpkOTb9sSeDQhhuokPe4ZFem3P1mW/pub?gid=95330193&single=true&output=csv";
 const CACHE_KEY='sidnawi_patients_cache';
+const FRESH_MS=3*60*1000;   // لو القائمة المحفوظة أحدث من 3 دقايق مفيش داعي نسأل جوجل تاني
 
 /* loading=مفيش بيانات (الأسماء مقفولة) | refreshing/retrying=فيه بيانات والتحديث شغال
    ok=تمت المزامنة | cachedOnly=التحديث فشل واستخدمنا نسخة محفوظة | failed=فشلت الطريقتين (يدوي) */
@@ -229,7 +230,12 @@ async function syncPatients(retry=true){
   const t0=Date.now();
   if(patientsData.length===0){
     const c=safeGetLocal(CACHE_KEY);
-    if(c){try{const o=JSON.parse(c);if(o.list&&o.list.length){cacheTime=o.t||0;applyPatients(o.list,'refreshing');}}catch(e){}}
+    if(c){try{const o=JSON.parse(c);if(o.list&&o.list.length){
+        cacheTime=o.t||0;
+        const fresh=Date.now()-cacheTime<FRESH_MS;
+        applyPatients(o.list,fresh?'ok':'refreshing');
+        if(fresh)return;
+      }}catch(e){}}
   }
   if(patientsData.length===0)setState(syncState==='failed'?'retrying':'loading');
   else if(syncState!=='refreshing')setState('refreshing');
@@ -265,7 +271,8 @@ function setState(s){
     }
   };
   if(s==='loading')msg('⏳ جاري تحميل أسماء المرضى... خانات الأسماء مقفولة لحين الانتهاء','#2563eb');
-  else if(s==='refreshing'||s==='retrying')msg('🔄 جاري تحديث قائمة المرضى...','#2563eb');
+  else if(s==='refreshing')msg('🔄 جاري تحديث قائمة المرضى... خانات الأسماء مقفولة لحين الانتهاء','#2563eb');
+  else if(s==='retrying')msg('🔄 جاري إعادة المحاولة...','#2563eb');
   else if(s==='ok'){
     msg(`✅ تم تحميل ${patientsData.length} مريض بنجاح`,'#16a34a');
     setTimeout(()=>{if(syncState==='ok')el.textContent='';},3000);
@@ -331,7 +338,7 @@ function addRow(rowData={}){
 
   /* مزامنة حالة الصف مع حالة تحميل الأسماء */
   function syncRow(){
-    const lock=syncState==='loading';
+    const lock=syncState==='loading'||syncState==='refreshing';   // مقفولة لحد ما المزامنة تخلص (في كل فتح)
     nameInput.readOnly=lock;
     nameInput.classList.toggle('loading',lock);
     nameInput.placeholder=lock?'⏳ جاري تحميل أسماء المرضى...':'ابحث أو اكتب اسم المريض...';
@@ -421,8 +428,9 @@ function addRow(rowData={}){
   dateCell.addEventListener('input',saveToLocalStorage);
   tr.querySelectorAll('td[contenteditable="true"]').forEach(td=>td.addEventListener('input',saveToLocalStorage));
 
-  /* الصفوف المسترجعة من الحفظ المحلي أو الرابط تعتبر مؤكدة */
-  if(rowData.name)nameInput.dataset.confirmed=rowData.name.trim();
+  /* الصفوف المسترجعة من الحفظ المحلي أو الرابط: الاسم بيتراجع على القائمة من جديد،
+     ومش بيتعتبر مؤكد غير لو الدكتور كان ضغط "استمرار بهذا الاسم" بنفسه قبل كده */
+  if(rowData.name&&rowData.manual){nameInput.dataset.confirmed=rowData.name.trim();nameInput.classList.add('manual');}
 
   tbody.appendChild(tr);
   renumberRows();
@@ -433,8 +441,10 @@ function addRow(rowData={}){
 function saveToLocalStorage(){
   const data={date:currentDateFormatted,dept:deptInput.value,doc:docInput.value,rows:[]};
   Array.from(tbody.rows).forEach(tr=>{
+    const ni=tr.querySelector('.name-input'), nm=ni.value.trim();
     data.rows.push({
-      name:tr.querySelector('.name-input').value.trim(),
+      name:nm,
+      manual:!!nm&&ni.dataset.confirmed===nm,   // الدكتور أكد الاسم يدويًا بنفسه
       date:tr.querySelector('.table-date-input').value,
       residence:tr.cells[3].innerText.trim(),
       diag:tr.cells[4].innerText.trim(),
