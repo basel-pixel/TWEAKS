@@ -235,10 +235,11 @@ function applyPatients(text){
 function roundsFromCSV(text){
   const rt=parseCSV(text), rh=(rt[0]||[]).map(norm);
   const col=(label,fb)=>{const i=rh.findIndex(h=>h.includes(norm(label)));return i>=0?i:fb;};
+  const colS=(label,fb)=>{const i=rh.findIndex(h=>h.startsWith(norm(label)));return i>=0?i:fb;};   // العنوان يبدأ بالكلمة (عشان العنوان القديم ما يلخبطش)
   const ix={date:col('تاريخ المرور',0),shift:col('الشيفت',1),dept:col('القسم',2),doc:col('الطبيب',3),
     name:col('اسم المريض',4),admissionDate:col('تاريخ الدخول',5),residence:col('قسم الإقامة',6),diag:col('التشخيص',7),
     plan:col('الخطة',8),notes:col('الملاحظات',9),time:col('ساعة المرور',10),
-    problems:col('المشاكل',11),consultant:col('الاستشاري',12)};
+    problems:col('المشاكل',11),consultant:col('الاستشاري',12),emergency:colS('الفحوصات',13)};
   return rt.slice(1).map(r=>{const o={};for(const k in ix)o[k]=r[ix[k]]||'';return o;});
 }
 async function getRoundsRaw(){
@@ -409,7 +410,7 @@ function renderList(){
 function roundFields(r){
   return field('التشخيص',r.diag)+field('المشاكل المرضية والتقدم الإكلينيكي',r.problems)
     +field('الخطة العلاجية',r.plan)+field('الاستشاري / الأخصائي المعالج',r.consultant)
-    +field('الملاحظات والفحوصات الطارئة',r.notes);
+    +field('الملاحظات',r.notes)+field('الفحوصات الطارئة',r.emergency);
 }
 function field(label,val){return '<div class="f"><div class="l">'+label+'</div><div class="v">'+esc(val||'—')+'</div></div>';}
 function lastVal(p,k){for(let i=p._rs.length-1;i>=0;i--) if(p._rs[i][k]) return p._rs[i][k]; return '';}
