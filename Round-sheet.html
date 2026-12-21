@@ -19,7 +19,7 @@ h2{text-align:center;margin-top:0;color:#0f172a;font-weight:700}
 .header-info>span{display:flex;align-items:center;white-space:nowrap;font-size:14px;color:#000}
 .header-info input{border:none;border-bottom:1px solid #94a3b8;font-family:inherit;font-size:15px;background:transparent;text-align:center;width:100px;margin-right:5px;outline:none;color:#000;font-weight:700}
 .table-responsive{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{width:100%;min-width:950px;border-collapse:collapse;margin-bottom:10px;border-radius:8px}
+table{width:100%;min-width:1250px;border-collapse:collapse;margin-bottom:10px;border-radius:8px}
 th,td{border:1px solid #cbd5e1;padding:8px 6px;text-align:center;font-size:14px;color:#000;vertical-align:middle}
 th{background:#f8fafc;font-weight:700}
 td[contenteditable="true"]{min-height:45px;height:auto;white-space:pre-wrap;word-break:break-word;text-align:right;padding:8px}
@@ -29,6 +29,11 @@ td[contenteditable="true"]:focus{background:#eff6ff;outline:2px solid #3b82f6;bo
 .name-cell-wrapper{position:relative;text-align:right}
 .name-input{text-align:right!important;padding-right:8px!important;font-weight:700}
 .name-input.loading{background:#f1f5f9;cursor:wait}
+.name-input.locked{background:#f0fdf4}
+.table-date-input[data-locked="1"]{pointer-events:none;background:#f0fdf4}
+.lock-note{display:none;font-size:11px;font-weight:600;color:#15803d;margin-top:3px;line-height:1.5}
+.missing{outline:2px solid #dc2626;background:#fef2f2;border-radius:4px}
+.req{color:#dc2626;margin-right:2px}
 .name-input.manual{background:#fffbeb}
 .name-input::placeholder{font-weight:400}
 .suggestions-box{display:none;position:absolute;top:100%;right:0;left:0;z-index:1000;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.15);max-height:240px;overflow-y:auto;text-align:right;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
@@ -63,7 +68,8 @@ body{background:#fff;margin:0;padding:0;font-size:13px}
 .table-responsive{overflow-x:visible!important}
 table{min-width:100%}
 .header-info{border-bottom:none}
-.name-input.manual{background:transparent}
+.name-input.manual,.name-input.locked,.table-date-input[data-locked="1"]{background:transparent}
+.req{display:none}
 th{background:#e2e8f0!important;-webkit-print-color-adjust:exact}
 th,td{border:1px solid #000;color:#000!important;white-space:pre-wrap}
 @page{size:A4 landscape;margin:1cm}}
@@ -90,9 +96,16 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="date"]::-webki
   <div class="table-responsive">
     <table>
       <thead><tr>
-        <th width="4%">م</th><th width="26%">اسم المريض</th><th width="11%">تاريخ الدخول</th>
-        <th width="8%">قسم الإقامة</th><th width="13%">التشخيص</th><th width="19%">الخطة العلاجية</th>
-        <th width="19%">الملاحظات</th><th width="4%" class="no-print"></th>
+        <th width="3%">م</th>
+        <th width="16%">اسم المريض<span class="req">*</span></th>
+        <th width="9%">تاريخ الدخول<span class="req">*</span></th>
+        <th width="8%">قسم الإقامة<span class="req">*</span></th>
+        <th width="11%">التشخيص<span class="req">*</span></th>
+        <th width="17%">المشاكل المرضية والتقدم الإكلينيكي<span class="req">*</span></th>
+        <th width="15%">الخطة العلاجية<span class="req">*</span></th>
+        <th width="10%">الاستشاري / الأخصائي المعالج<span class="req">*</span></th>
+        <th width="8%">الملاحظات والفحوصات الطارئة<span class="req">*</span></th>
+        <th width="3%" class="no-print"></th>
       </tr></thead>
       <tbody id="table-body"></tbody>
     </table>
@@ -140,7 +153,7 @@ function shareSheetLink(){
   const raw=safeGetLocal('sidnawi_round_data');
   if(!raw){alert('لا توجد بيانات لمشاركتها.');return;}
   const parsed=JSON.parse(raw);
-  const rows=(parsed.rows||[]).filter(r=>r.name||r.date||r.residence||r.diag||r.plan||r.notes);
+  const rows=(parsed.rows||[]).filter(r=>r.name||r.date||r.residence||r.diag||r.problems||r.plan||r.consultant||r.notes);
   if(rows.length===0&&!parsed.dept&&!parsed.doc){alert('⚠️ الشيت فارغ حالياً! اكتب بيانات مريض واحد على الأقل قبل نسخ رابط المشاركة.');return;}
   const url=`${window.location.origin}${window.location.pathname}#data=${encodeDataToHash({date:parsed.date,dept:parsed.dept,doc:parsed.doc,rows})}`;
   if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -287,6 +300,26 @@ function renumberRows(){
 }
 
 /* ===== إضافة صف ===== */
+/* الحقول الإلزامية (كلها) */
+const FIELDS={name:'اسم المريض',date:'تاريخ الدخول',residence:'قسم الإقامة',diag:'التشخيص',
+  problems:'المشاكل المرضية والتقدم الإكلينيكي',plan:'الخطة العلاجية',
+  consultant:'الاستشاري / الأخصائي المعالج',notes:'الملاحظات والفحوصات الطارئة'};
+const CELL_FIELDS=['residence','diag','problems','plan','consultant','notes'];   // الخلايا 3 إلى 8
+
+function rowFields(tr){
+  const f={
+    name:tr.querySelector('.name-input').value.trim(),
+    date:tr.querySelector('.table-date-input').value
+  };
+  CELL_FIELDS.forEach((k,i)=>{f[k]=tr.cells[3+i].innerText.trim();});
+  return f;
+}
+function fieldEl(tr,k){
+  if(k==='name')return tr.querySelector('.name-input');
+  if(k==='date')return tr.querySelector('.table-date-input');
+  return tr.cells[3+CELL_FIELDS.indexOf(k)];
+}
+
 function addRow(rowData={}){
   const tr=document.createElement('tr');
 
@@ -301,7 +334,9 @@ function addRow(rowData={}){
   const warnBox=document.createElement('div');warnBox.className='name-warn no-print';
   warnBox.innerHTML='<div>⚠️ هذا الاسم غير مسجل في قاعدة بيانات المرضى.<br>برجاء التأكد من كتابة الاسم رباعي كامل.</div>'
     +'<div class="wbtns"><button type="button" class="w-go">استمرار بهذا الاسم</button><button type="button" class="w-retry">بحث مرة أخرى</button></div>';
-  wrap.append(nameInput,suggestionsBox,warnBox);
+  const lockNote=document.createElement('div');lockNote.className='lock-note no-print';
+  lockNote.textContent='🔒 الاسم من قاعدة البيانات ومقفول. للتغيير احذف الصف وأضف مريضًا جديدًا.';
+  wrap.append(nameInput,suggestionsBox,warnBox,lockNote);
   tdName.appendChild(wrap);tr.appendChild(tdName);
 
   const tdDate=document.createElement('td');
@@ -309,7 +344,7 @@ function addRow(rowData={}){
   dateCell.type='date';dateCell.className='table-input table-date-input';dateCell.value=rowData.date||'';
   tdDate.appendChild(dateCell);tr.appendChild(tdDate);
 
-  ['residence','diag','plan','notes'].forEach(f=>{
+  CELL_FIELDS.forEach(f=>{
     const td=document.createElement('td');
     td.setAttribute('contenteditable','true');td.textContent=rowData[f]||'';
     tr.appendChild(td);
@@ -326,11 +361,38 @@ function addRow(rowData={}){
   function closeSuggestions(){suggestionsBox.classList.remove('open');suggestionsBox.innerHTML='';}
   function hideWarn(){warnBox.classList.remove('open');}
   function findExact(typed){const q=normalizeArabicText(typed);return patientsData.filter(p=>p.n===q);}
+  function isLocked(){return nameInput.dataset.locked==='1';}
+
+  /* مريض واحد مطابق تمامًا (ولو الاسم مكرر بنفرّق بتاريخ الدخول) */
+  function matchPatient(typed,dv){
+    if(!typed||patientsData.length===0)return null;
+    let ex=findExact(typed);
+    if(ex.length>1&&dv)ex=ex.filter(p=>parseDateToInputValue(p.admissionDate)===dv);
+    return ex.length===1?ex[0]:null;
+  }
+
+  /* قفل الاسم (وتاريخ الدخول لو جاي من القاعدة): مفيش تغيير، التغيير بحذف الصف */
+  function lockRow(){
+    nameInput.dataset.locked='1';nameInput.readOnly=true;nameInput.classList.add('locked');
+    nameInput.classList.remove('manual','missing');delete nameInput.dataset.confirmed;
+    nameInput.title='الاسم مقفول لأنه من قاعدة البيانات. لتغييره احذف الصف وأضف مريضًا جديدًا.';
+    lockNote.style.display='block';
+    if(dateCell.value){dateCell.readOnly=true;dateCell.dataset.locked='1';dateCell.classList.remove('missing');}
+    closeSuggestions();hideWarn();
+  }
+
+  function applyPatientSelection(p,silent){
+    nameInput.value=p.name;
+    const d=parseDateToInputValue(p.admissionDate);
+    if(d)dateCell.value=d;
+    lockRow();
+    if(!silent)saveToLocalStorage();
+  }
 
   /* true = المزامنة نجحت والاسم مش في القاعدة والدكتور لسه ما أكدش */
   function needsConfirm(){
     const typed=nameInput.value.trim();
-    if(!typed)return false;
+    if(!typed||isLocked())return false;
     if(syncState!=='ok'&&syncState!=='cachedOnly')return false;
     if(nameInput.dataset.confirmed===typed)return false;
     return findExact(typed).length===0;
@@ -338,24 +400,21 @@ function addRow(rowData={}){
 
   /* مزامنة حالة الصف مع حالة تحميل الأسماء */
   function syncRow(){
-    const lock=syncState==='loading'||syncState==='refreshing';   // مقفولة لحد ما المزامنة تخلص (في كل فتح)
-    nameInput.readOnly=lock;
-    nameInput.classList.toggle('loading',lock);
-    nameInput.placeholder=lock?'⏳ جاري تحميل أسماء المرضى...':'ابحث أو اكتب اسم المريض...';
+    const loadLock=syncState==='loading'||syncState==='refreshing';   // مقفولة لحد ما المزامنة تخلص (في كل فتح)
+    const ready=syncState==='ok'||syncState==='cachedOnly';
+    if(ready&&!isLocked()){                       // اسم مطابق للقاعدة (حتى لو راجع من الذاكرة) = يتقفل
+      const m=matchPatient(nameInput.value.trim(),dateCell.value);
+      if(m)applyPatientSelection(m,true);
+    }
+    nameInput.readOnly=loadLock||isLocked();
+    nameInput.classList.toggle('loading',loadLock&&!isLocked());
+    nameInput.placeholder=loadLock?'⏳ جاري تحميل أسماء المرضى...':'ابحث أو اكتب اسم المريض...';
     if(!needsConfirm())hideWarn();
     else if(document.activeElement!==nameInput)warnBox.classList.add('open');
   }
   tr._sync=syncRow;
   tr._needsConfirm=needsConfirm;
   tr._showWarn=()=>warnBox.classList.add('open');
-
-  function applyPatientSelection(p){
-    nameInput.value=p.name;
-    const d=parseDateToInputValue(p.admissionDate);
-    if(d)dateCell.value=d;
-    hideWarn();nameInput.classList.remove('manual');delete nameInput.dataset.confirmed;
-    closeSuggestions();saveToLocalStorage();
-  }
 
   warnBox.querySelector('.w-go').addEventListener('click',()=>{
     nameInput.dataset.confirmed=nameInput.value.trim();
@@ -371,12 +430,12 @@ function addRow(rowData={}){
     const matches=[];
     for(const p of patientsData){
       if(!words.every(w=>p.n.includes(w)))continue;
-      let s=0;
-      if(p.n===q)s+=200;
-      if(p.n.startsWith(q))s+=100;
-      if(p.n.includes(q))s+=50;
-      s+=words.length*10;
-      matches.push({p,s});
+      let sc=0;
+      if(p.n===q)sc+=200;
+      if(p.n.startsWith(q))sc+=100;
+      if(p.n.includes(q))sc+=50;
+      sc+=words.length*10;
+      matches.push({p,s:sc});
     }
     matches.sort((a,b)=>b.s-a.s);
     if(!matches.length){
@@ -404,7 +463,7 @@ function addRow(rowData={}){
   }
 
   nameInput.addEventListener('input',e=>{
-    hideWarn();
+    hideWarn();nameInput.classList.remove('missing');
     if(nameInput.dataset.confirmed!==e.target.value.trim())nameInput.classList.remove('manual');
     renderSuggestions(e.target.value);
     saveToLocalStorage();
@@ -413,20 +472,17 @@ function addRow(rowData={}){
   nameInput.addEventListener('blur',()=>{
     setTimeout(()=>{
       closeSuggestions();
-      const typed=nameInput.value.trim();
-      if(typed&&patientsData.length){
-        const ex=findExact(typed);
-        if(ex.length===1&&!dateCell.value){
-          const d=parseDateToInputValue(ex[0].admissionDate);
-          if(d){dateCell.value=d;saveToLocalStorage();}
-        }
+      if(isLocked())return;
+      if(syncState==='ok'||syncState==='cachedOnly'){
+        const m=matchPatient(nameInput.value.trim(),dateCell.value);
+        if(m){applyPatientSelection(m);return;}   // اسم مطابق تمامًا = يتقفل زي الاختيار من القائمة
       }
       if(needsConfirm())warnBox.classList.add('open');
     },250);
   });
 
-  dateCell.addEventListener('input',saveToLocalStorage);
-  tr.querySelectorAll('td[contenteditable="true"]').forEach(td=>td.addEventListener('input',saveToLocalStorage));
+  dateCell.addEventListener('input',()=>{dateCell.classList.remove('missing');saveToLocalStorage();});
+  tr.querySelectorAll('td[contenteditable="true"]').forEach(td=>td.addEventListener('input',()=>{td.classList.remove('missing');saveToLocalStorage();}));
 
   /* الصفوف المسترجعة من الحفظ المحلي أو الرابط: الاسم بيتراجع على القائمة من جديد،
      ومش بيتعتبر مؤكد غير لو الدكتور كان ضغط "استمرار بهذا الاسم" بنفسه قبل كده */
@@ -441,16 +497,9 @@ function addRow(rowData={}){
 function saveToLocalStorage(){
   const data={date:currentDateFormatted,dept:deptInput.value,doc:docInput.value,rows:[]};
   Array.from(tbody.rows).forEach(tr=>{
-    const ni=tr.querySelector('.name-input'), nm=ni.value.trim();
-    data.rows.push({
-      name:nm,
-      manual:!!nm&&ni.dataset.confirmed===nm,   // الدكتور أكد الاسم يدويًا بنفسه
-      date:tr.querySelector('.table-date-input').value,
-      residence:tr.cells[3].innerText.trim(),
-      diag:tr.cells[4].innerText.trim(),
-      plan:tr.cells[5].innerText.trim(),
-      notes:tr.cells[6].innerText.trim()
-    });
+    const f=rowFields(tr);
+    f.manual=!!f.name&&tr.querySelector('.name-input').dataset.confirmed===f.name;   // الدكتور أكد الاسم يدويًا بنفسه
+    data.rows.push(f);
   });
   safeSetLocal('sidnawi_round_data',JSON.stringify(data));
 }
@@ -477,14 +526,11 @@ function loadInitialData(){
 
 /* ===== الحفظ على Google Sheets ===== */
 async function saveToCloud(){
-  const rows=Array.from(tbody.rows).map(tr=>({
-    name:tr.querySelector('.name-input').value.trim(),
-    admissionDate:tr.querySelector('.table-date-input').value,
-    residence:tr.cells[3].innerText.trim(),
-    diag:tr.cells[4].innerText.trim(),
-    plan:tr.cells[5].innerText.trim(),
-    notes:tr.cells[6].innerText.trim()
-  })).filter(r=>r.name!=='');
+  const rows=Array.from(tbody.rows).map(tr=>{
+    const f=rowFields(tr);
+    return {name:f.name,admissionDate:f.date,residence:f.residence,diag:f.diag,
+            problems:f.problems,plan:f.plan,consultant:f.consultant,notes:f.notes};
+  }).filter(r=>r.name!=='');
   if(rows.length===0){alert('لا يوجد بيانات مرضى لحفظها.');return false;}
   const payload={
     date:currentDateFormatted,
@@ -502,6 +548,24 @@ async function saveToCloud(){
   }
 }
 
+/* كل الخانات إلزامية في أي صف فيه بيانات (الصف الفاضي تمامًا بيتجاهل) */
+function validateRequired(){
+  tbody.querySelectorAll('.missing').forEach(el=>el.classList.remove('missing'));
+  let firstEl=null,badRows=0;
+  Array.from(tbody.rows).forEach(tr=>{
+    const f=rowFields(tr);
+    if(!Object.keys(FIELDS).some(k=>f[k]))return;
+    let bad=false;
+    Object.keys(FIELDS).forEach(k=>{
+      if(f[k])return;
+      const el=fieldEl(tr,k);el.classList.add('missing');
+      if(!firstEl)firstEl=el;bad=true;
+    });
+    if(bad)badRows++;
+  });
+  return {badRows,firstEl};
+}
+
 async function saveAndPrint(){
   const deptVal=deptInput.value.trim(), docVal=docInput.value.trim();
   if(!deptVal||!docVal){
@@ -509,6 +573,14 @@ async function saveAndPrint(){
     (deptVal?docInput:deptInput).focus();
     return;
   }
+
+  const req=validateRequired();
+  if(req.badRows){
+    req.firstEl.scrollIntoView({behavior:'smooth',block:'center'});
+    alert('⚠️ كل الخانات إلزامية.\nفيه '+req.badRows+' صف ناقص، والخانات الناقصة متعلّمة بالأحمر.');
+    return;
+  }
+
   const btn=document.getElementById('cloud-save-btn'), originalText=btn.textContent;
   btn.disabled=true;btn.textContent='جاري التحقق من الأسماء... ⏳';
   try{await syncPromise;}catch(e){}
