@@ -90,6 +90,8 @@ details.grp>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2p
 .gc{background:var(--acc);color:#fff;border-radius:20px;padding:1px 10px;font-size:13px}
 .gw{background:var(--warnbg);color:var(--warn);border-radius:20px;padding:1px 10px;font-size:12px}
 .kpis.two{grid-template-columns:repeat(2,1fr)}
+details.unl .mt{margin-top:8px;background:var(--acc2);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.8}
+details.unl .mt .mb{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:2px 10px;font:inherit;font-size:12px;cursor:pointer;margin-right:8px}
 details.unl>summary{background:var(--warnbg);color:var(--warn)}
 details.unl .rd::before{display:none}
 .tab{flex:1 0 auto;white-space:nowrap;padding:9px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:700;cursor:pointer;color:var(--mute);font-size:14px}
@@ -235,7 +237,8 @@ function roundsFromCSV(text){
   const col=(label,fb)=>{const i=rh.findIndex(h=>h.includes(norm(label)));return i>=0?i:fb;};
   const ix={date:col('تاريخ المرور',0),shift:col('الشيفت',1),dept:col('القسم',2),doc:col('الطبيب',3),
     name:col('اسم المريض',4),admissionDate:col('تاريخ الدخول',5),residence:col('قسم الإقامة',6),diag:col('التشخيص',7),
-    plan:col('الخطة',8),notes:col('الملاحظات',9),time:col('ساعة المرور',10)};
+    plan:col('الخطة',8),notes:col('الملاحظات',9),time:col('ساعة المرور',10),
+    problems:col('المشاكل',11),consultant:col('الاستشاري',12)};
   return rt.slice(1).map(r=>{const o={};for(const k in ix)o[k]=r[ix[k]]||'';return o;});
 }
 async function getRoundsRaw(){
@@ -265,6 +268,35 @@ function categorize(p){
   if(DAY_RE.test(t)) return 'day';
   return 'in';
 }
+/* ===== أقرب تطابق للمرورات غير المربوطة ===== */
+function lev(a,b){
+  const m=a.length,n=b.length; let prev=[];
+  for(let j=0;j<=n;j++)prev[j]=j;
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return prev[n];
+}
+function nameScore(a,b){            // a و b أسماء متوحّدة (norm)
+  const ta=a.split(' ').sort(), tb=b.split(' ').sort(), sa=ta.join(' '), sb=tb.join(' ');
+  if(sa===sb) return 1;
+  let sc=1-lev(sa,sb)/Math.max(sa.length,sb.length);
+  const sh=ta.length<=tb.length?ta:tb, lo=ta.length<=tb.length?tb:ta;
+  if(sh.length>=2&&sh.every(w=>lo.includes(w))) sc=Math.max(sc,sh.length>=3?0.92:0.8);
+  return sc;
+}
+function closest(r){
+  const res=patients.map((p,i)=>{
+    let sc=nameScore(r._k,p._k);
+    const sameDate=(r._ad&&p._ad)?r._ad.getTime()===p._ad.getTime():null;
+    if(sameDate===true) sc=Math.min(1,sc+0.05);
+    return {i,s:sc,sameDate,same:r._k===p._k};
+  }).sort((a,b)=>b.s-a.s);
+  return res.slice(0,2).filter((x,k)=>k===0||(x.s>=0.75&&res[0].s-x.s<=0.08));
+}
+
 /* ربط المرورات بالمريض: الاسم + تاريخ الدخول */
 function buildIndex(){
   const map=new Map(), now=Date.now(), shStart=currentShift().start;
@@ -281,9 +313,22 @@ function buildIndex(){
   });
   const tk=dkey(new Date());   // مرورات اليوم بس
   unlinked=patients.length?rounds.filter(r=>!r._m&&r._dk===tk).sort((a,b)=>b._t-a._t):[];
+  unlinked.forEach(r=>{r._c=closest(r);});
 }
 
 /* ===== الواجهة ===== */
+function matchHtml(r){
+  const c=r._c||[];
+  if(!c.length||c[0].s<0.6) return '<div class="mt">🔎 لا يوجد اسم قريب في القائمة الحالية (ممكن مريض جديد لسه ما اتسجلش في الشيت).</div>';
+  return '<div class="mt">🔎 <b>أقرب تطابق:</b>'+c.map(x=>{
+    const p=patients[x.i];
+    const note=(x.same&&x.sameDate===false)
+      ?'نفس الاسم لكن تاريخ الدخول مختلف (المرور: '+fmtDate(r._ad)+' | المريض: '+fmtDate(p._ad)+')'
+      :'تطابق '+Math.round(x.s*100)+'%'+(x.sameDate===true?' • نفس تاريخ الدخول ✓':(x.sameDate===false?' • تاريخ دخول مختلف':''));
+    return '<div>'+esc(p.name)+' — '+esc(p._dept)+' • '+note+' <button type="button" class="mb" data-pi="'+x.i+'">فتح الملف</button></div>';
+  }).join('')+'</div>';
+}
+
 function renderUnl(){
   const box=$('unl');
   if(listTab!=='in'||!unlinked.length){box.innerHTML='';return;}
@@ -293,9 +338,10 @@ function renderUnl(){
     h+='<div class="rd"><div class="top"><span class="when">'+esc(r.name)+'</span><span class="who">'+esc(r.time)+' • '+esc(r.doc)+' • '+esc(r.dept)+'</span></div>'
       +field('قسم الإقامة',r.residence)
       +(r.admissionDate?field('تاريخ الدخول المكتوب',r.admissionDate):'')
-      +field('التشخيص',r.diag)+field('الخطة العلاجية',r.plan)+field('الملاحظات',r.notes)+'</div>';
+      +roundFields(r)+matchHtml(r)+'</div>';
   });
   box.innerHTML=h+'</details>';
+  box.querySelectorAll('.mb').forEach(b=>{b.onclick=()=>openPatient(patients[+b.dataset.pi]);});
   box.querySelector('details').addEventListener('toggle',e=>{unlOpen=e.target.open;});
 }
 
@@ -360,6 +406,11 @@ function renderList(){
   });
 }
 
+function roundFields(r){
+  return field('التشخيص',r.diag)+field('المشاكل المرضية والتقدم الإكلينيكي',r.problems)
+    +field('الخطة العلاجية',r.plan)+field('الاستشاري / الأخصائي المعالج',r.consultant)
+    +field('الملاحظات والفحوصات الطارئة',r.notes);
+}
 function field(label,val){return '<div class="f"><div class="l">'+label+'</div><div class="v">'+esc(val||'—')+'</div></div>';}
 function lastVal(p,k){for(let i=p._rs.length-1;i>=0;i--) if(p._rs[i][k]) return p._rs[i][k]; return '';}
 
@@ -413,7 +464,7 @@ function renderDetail(){
     ordered.forEach(r=>{
       h+='<div class="rd"><div class="top"><span class="when">'+esc(r.date)+' — '+esc(r.time)+'</span>'
         +'<span class="who">'+esc(r.doc)+' • '+esc(r.dept)+' • '+esc(r.shift)+'</span></div>'
-        +field('التشخيص',r.diag)+field('الخطة العلاجية',r.plan)+field('الملاحظات',r.notes)+'</div>';
+        +roundFields(r)+'</div>';
     });
     h+='</div>';
   }
