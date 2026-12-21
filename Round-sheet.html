@@ -19,7 +19,7 @@ h2{text-align:center;margin-top:0;color:#0f172a;font-weight:700}
 .header-info>span{display:flex;align-items:center;white-space:nowrap;font-size:14px;color:#000}
 .header-info input{border:none;border-bottom:1px solid #94a3b8;font-family:inherit;font-size:15px;background:transparent;text-align:center;width:100px;margin-right:5px;outline:none;color:#000;font-weight:700}
 .table-responsive{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{width:100%;min-width:1250px;border-collapse:collapse;margin-bottom:10px;border-radius:8px}
+table{width:100%;min-width:1400px;border-collapse:collapse;margin-bottom:10px;border-radius:8px}
 th,td{border:1px solid #cbd5e1;padding:8px 6px;text-align:center;font-size:14px;color:#000;vertical-align:middle}
 th{background:#f8fafc;font-weight:700}
 td[contenteditable="true"]{min-height:45px;height:auto;white-space:pre-wrap;word-break:break-word;text-align:right;padding:8px}
@@ -97,15 +97,16 @@ input[type="date"]::-webkit-calendar-picker-indicator,input[type="date"]::-webki
     <table>
       <thead><tr>
         <th width="3%">م</th>
-        <th width="16%">اسم المريض<span class="req">*</span></th>
-        <th width="9%">تاريخ الدخول<span class="req">*</span></th>
+        <th width="15%">اسم المريض<span class="req">*</span></th>
+        <th width="8%">تاريخ الدخول<span class="req">*</span></th>
         <th width="8%">قسم الإقامة<span class="req">*</span></th>
-        <th width="11%">التشخيص<span class="req">*</span></th>
-        <th width="17%">المشاكل المرضية والتقدم الإكلينيكي<span class="req">*</span></th>
-        <th width="15%">الخطة العلاجية<span class="req">*</span></th>
-        <th width="10%">الاستشاري / الأخصائي المعالج<span class="req">*</span></th>
-        <th width="8%">الملاحظات والفحوصات الطارئة<span class="req">*</span></th>
-        <th width="3%" class="no-print"></th>
+        <th width="10%">التشخيص<span class="req">*</span></th>
+        <th width="15%">المشاكل المرضية والتقدم الإكلينيكي<span class="req">*</span></th>
+        <th width="14%">الخطة العلاجية<span class="req">*</span></th>
+        <th width="9%">الاستشاري / الأخصائي المعالج<span class="req">*</span></th>
+        <th width="8%">الملاحظات<span class="req">*</span></th>
+        <th width="8%">الفحوصات الطارئة<span class="req">*</span></th>
+        <th width="2%" class="no-print"></th>
       </tr></thead>
       <tbody id="table-body"></tbody>
     </table>
@@ -153,7 +154,7 @@ function shareSheetLink(){
   const raw=safeGetLocal('sidnawi_round_data');
   if(!raw){alert('لا توجد بيانات لمشاركتها.');return;}
   const parsed=JSON.parse(raw);
-  const rows=(parsed.rows||[]).filter(r=>r.name||r.date||r.residence||r.diag||r.problems||r.plan||r.consultant||r.notes);
+  const rows=(parsed.rows||[]).filter(r=>r.name||r.date||r.residence||r.diag||r.problems||r.plan||r.consultant||r.notes||r.emergency);
   if(rows.length===0&&!parsed.dept&&!parsed.doc){alert('⚠️ الشيت فارغ حالياً! اكتب بيانات مريض واحد على الأقل قبل نسخ رابط المشاركة.');return;}
   const url=`${window.location.origin}${window.location.pathname}#data=${encodeDataToHash({date:parsed.date,dept:parsed.dept,doc:parsed.doc,rows})}`;
   if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -303,8 +304,8 @@ function renumberRows(){
 /* الحقول الإلزامية (كلها) */
 const FIELDS={name:'اسم المريض',date:'تاريخ الدخول',residence:'قسم الإقامة',diag:'التشخيص',
   problems:'المشاكل المرضية والتقدم الإكلينيكي',plan:'الخطة العلاجية',
-  consultant:'الاستشاري / الأخصائي المعالج',notes:'الملاحظات والفحوصات الطارئة'};
-const CELL_FIELDS=['residence','diag','problems','plan','consultant','notes'];   // الخلايا 3 إلى 8
+  consultant:'الاستشاري / الأخصائي المعالج',notes:'الملاحظات',emergency:'الفحوصات الطارئة'};
+const CELL_FIELDS=['residence','diag','problems','plan','consultant','notes','emergency'];   // الخلايا 3 إلى 9
 
 function rowFields(tr){
   const f={
@@ -529,7 +530,7 @@ async function saveToCloud(){
   const rows=Array.from(tbody.rows).map(tr=>{
     const f=rowFields(tr);
     return {name:f.name,admissionDate:f.date,residence:f.residence,diag:f.diag,
-            problems:f.problems,plan:f.plan,consultant:f.consultant,notes:f.notes};
+            problems:f.problems,plan:f.plan,consultant:f.consultant,notes:f.notes,emergency:f.emergency};
   }).filter(r=>r.name!=='');
   if(rows.length===0){alert('لا يوجد بيانات مرضى لحفظها.');return false;}
   const payload={
