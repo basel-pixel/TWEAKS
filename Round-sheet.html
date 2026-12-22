@@ -138,25 +138,60 @@ function safeSetLocal(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function safeRemoveLocal(k){try{localStorage.removeItem(k);}catch(e){}}
 
 /* ===== مشاركة الرابط ===== */
-function encodeDataToHash(obj){
-  const bytes=new TextEncoder().encode(JSON.stringify(obj));
-  let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
-  return encodeURIComponent(btoa(bin));
-}
 function decodeDataFromHash(str){
   const bin=atob(decodeURIComponent(str));
   const bytes=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   return JSON.parse(new TextDecoder().decode(bytes));
 }
-function shareSheetLink(){
+/* ===== ضغط البيانات للرابط: JSON مختصر + deflate + base64 آمن للروابط (حروف وأرقام و - و _ بس) ===== */
+function toB64Url(bytes){
+  let bin='';
+  for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function fromB64Url(str){
+  str=str.replace(/-/g,'+').replace(/_/g,'/');
+  while(str.length%4)str+='=';
+  const bin=atob(str), out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out;
+}
+async function pipeBytes(bytes,Stream,fmt){
+  const st=new Stream(fmt), w=st.writable.getWriter();
+  w.write(bytes);w.close();
+  return new Uint8Array(await new Response(st.readable).arrayBuffer());
+}
+async function packData(d){
+  const compact={d:d.date,p:d.dept,c:d.doc,
+    r:d.rows.map(r=>[r.name,r.date,r.residence,r.diag,r.problems,r.plan,r.consultant,r.notes,r.emergency,r.manual?1:0])};
+  let bytes=new TextEncoder().encode(JSON.stringify(compact)), prefix='j';
+  if(typeof CompressionStream!=='undefined'){
+    try{bytes=await pipeBytes(bytes,CompressionStream,'deflate-raw');prefix='z';}catch(e){}
+  }
+  return prefix+toB64Url(bytes);
+}
+async function unpackData(str){
+  let bytes=fromB64Url(str.slice(1));
+  if(str[0]==='z'){
+    if(typeof DecompressionStream==='undefined')throw new Error('متصفحك قديم ولا يدعم فتح هذا الرابط. حدّث المتصفح.');
+    bytes=await pipeBytes(bytes,DecompressionStream,'deflate-raw');
+  }
+  const c=JSON.parse(new TextDecoder().decode(bytes));
+  return {date:c.d,dept:c.p,doc:c.c,rows:c.r.map(a=>({
+    name:a[0]||'',date:a[1]||'',residence:a[2]||'',diag:a[3]||'',problems:a[4]||'',
+    plan:a[5]||'',consultant:a[6]||'',notes:a[7]||'',emergency:a[8]||'',manual:!!a[9]}))};
+}
+
+async function shareSheetLink(){
   saveToLocalStorage();
   const raw=safeGetLocal('sidnawi_round_data');
   if(!raw){alert('لا توجد بيانات لمشاركتها.');return;}
   const parsed=JSON.parse(raw);
   const rows=(parsed.rows||[]).filter(r=>r.name||r.date||r.residence||r.diag||r.problems||r.plan||r.consultant||r.notes||r.emergency);
   if(rows.length===0&&!parsed.dept&&!parsed.doc){alert('⚠️ الشيت فارغ حالياً! اكتب بيانات مريض واحد على الأقل قبل نسخ رابط المشاركة.');return;}
-  const url=`${window.location.origin}${window.location.pathname}#data=${encodeDataToHash({date:parsed.date,dept:parsed.dept,doc:parsed.doc,rows})}`;
+  const packed=await packData({date:parsed.date,dept:parsed.dept,doc:parsed.doc,rows});
+  const url=`${window.location.origin}${window.location.pathname}#s=${packed}`;
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(url).then(()=>alert('✅ تم نسخ الرابط شاملاً البيانات!\nابعته لزميلك على واتساب، وأول ما يفتحه هيلاقي البيانات قدامه ويقدر يكمل عليها.'))
       .catch(()=>prompt('انسخ الرابط التالي وشاركه مع زميلك:',url));
@@ -505,9 +540,15 @@ function saveToLocalStorage(){
   safeSetLocal('sidnawi_round_data',JSON.stringify(data));
 }
 
-function loadInitialData(){
+async function loadInitialData(){
   let data=null;
-  if(window.location.hash&&window.location.hash.startsWith('#data=')){
+  if(window.location.hash&&window.location.hash.startsWith('#s=')){
+    try{
+      data=await unpackData(window.location.hash.substring(3));
+      safeSetLocal('sidnawi_round_data',JSON.stringify(data));
+      history.replaceState(null,document.title,window.location.pathname+window.location.search);
+    }catch(e){console.error('خطأ في قراءة بيانات الرابط المشترك:',e);alert('⚠️ تعذر فتح بيانات الرابط.\n'+(e.message||''));}
+  }else if(window.location.hash&&window.location.hash.startsWith('#data=')){
     try{
       data=decodeDataFromHash(window.location.hash.substring(6));
       safeSetLocal('sidnawi_round_data',JSON.stringify(data));
@@ -625,5 +666,6 @@ function customPrint(){
   document.title=originalTitle;
 }
 </script>
+
 </body>
 </html>
